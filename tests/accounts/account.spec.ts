@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext } from "@playwright/test";
-import { account, checkpoint, defineMethodBlock, defineNavBlock, Engine, forgetSessions, MemPage } from "../../src/index.js";
+import { account, checkpoint, defineMethodBlock, defineNavBlock, Engine, forgetSessions, MemPage, Trait } from "../../src/index.js";
 
 const LoginPage = checkpoint("LoginPage");
 const InventoryPage = checkpoint("InventoryPage");
@@ -135,4 +135,29 @@ test("a ttl is ms or a number of s, m, h or d", () => {
   expect(() => account("bad", { signIn: signInFlow, ttl: "15 minutes" as "15m" })).toThrow(/a ttl is a number of ms or "30s"/);
   expect(account("hours", { signIn: signInFlow, ttl: "2h" }).ttlMs).toBe(7_200_000);
   expect(account("ms", { signIn: signInFlow, ttl: 1500 }).ttlMs).toBe(1500);
+});
+
+test("stillIn: a restored session the app ended early signs in again; one still good is kept", async ({ browser }) => {
+  process.env["WAYGRAPH_BASE_URL"] = "https://app.test";
+  // The app ends the session on its own: /me answers 200 only while the cookie holds the id the server still knows.
+  let serverKnows = "planner-1";
+  const Early = account("early", { signIn: engine.map().gotoPage(NavLogin).method(SubmitLogin), stillIn: [Trait.text("#who", "signed in")] });
+  const home = engine.map({ as: Early }).gotoPage(NavHome);
+  const run = async () => {
+    const context = await browser.newContext();
+    await context.route("https://app.test/**", (route) =>
+      route.fulfill({ contentType: "text/html", body: `<h1 id="who"></h1><script>document.getElementById("who").textContent = document.cookie.includes("sid=${serverKnows}") ? "signed in" : "guest";</script>` }),
+    );
+    const page = await context.newPage();
+    await home.run(context, new MemPage(), { page });
+    await context.close();
+  };
+  await run();
+  expect(signIns).toBe(1);
+  await run();
+  expect(signIns, "still good: kept").toBe(1);
+  serverKnows = "someone-else";
+  await run();
+  expect(signIns, "the app ended it: signed in again").toBe(2);
+  delete process.env["WAYGRAPH_BASE_URL"];
 });

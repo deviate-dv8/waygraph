@@ -292,6 +292,15 @@ app keeps it.
 - The files hold cookies: `.waygraph/` is in the scaffold's `.gitignore`, and each file is readable only by you.
 - `--fresh-sessions` (run, demo, test) signs every account in again and saves the new sessions; `WAYGRAPH_SESSIONS=0`
   turns saving off, or names another folder.
+- **A session the app ended early** (an admin signed the person out, the server restarted): give the account `stillIn`, Traits
+  that hold on the app's start page (`baseUrl`) while the person is signed in. They are checked after a kept or saved session is
+  restored; when one fails, the old session is forgotten (here and on disk) and the account signs in again, instead of the
+  flow failing on its first step. A session just signed in is not checked. It needs a start page that differs when signed in
+  (a dashboard, a header with the user menu); for an app whose start page is the login form either way, `ttl` is the tool.
+
+  ```ts
+  export const Planner = account("planner", { signIn: loginFlow, ttl: "15m", stillIn: [Trait.visible(HeaderSel.userMenu)] });
+  ```
 - Count from when the app signs the person in, a little under its real timeout: a session the app ended early fails
   the flow's first step (which says what the page showed).
 

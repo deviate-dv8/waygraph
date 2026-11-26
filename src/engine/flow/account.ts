@@ -9,7 +9,10 @@ import { Start, type Checkpoint } from "../checkpoint/checkpoint.js";
 import type { Flow } from "./flow.js";
 import { MemPage, type MemKey } from "../mem/mem.js";
 import { clearSessionState } from "./flow.js";
-import { durationMs, readSaved, writeSaved, type Duration, type Session, type TimedSession } from "./saved-session.js";
+import { runVerify } from "../trait/verify.js";
+import type { Trait } from "../trait/trait.js";
+import { envString } from "../env.js";
+import { durationMs, forgetSaved, readSaved, writeSaved, type Duration, type Session, type TimedSession } from "./saved-session.js";
 
 /** A person the app knows: a name, the flow that signs them in, and who they are (their data in mem). */
 export interface Account {
@@ -19,6 +22,8 @@ export interface Account {
   readonly mem?: ((mem: MemPage) => void) | undefined;
   /** How long a session stays signed in, ms: older, the account signs in again. Undefined: as long as the process. */
   readonly ttlMs?: number | undefined;
+  /** Traits that hold on the app's start page while the person is signed in; checked after a session is restored: when one fails, the account signs in again. */
+  readonly stillIn?: readonly Trait[] | undefined;
 }
 
 /**
@@ -37,20 +42,24 @@ const stepsOf = (flow: Flow<Checkpoint<string>>) => flow.blocks().map((info) => 
  * the account needs nothing more. Without it, the sign-in flow's keys come from mem, like any flow's. `ttl` is how long
  * the app keeps a session signed in (`"15m"`, `"2h"`, or ms): a session older than that signs in again, and one still
  * good is saved (`.waygraph/sessions/`) for the next run and every test worker, so they don't sign in again either.
+ * `stillIn` is Traits that hold on the app's start page while the person is signed in (`Trait.visible(HeaderSel.userMenu)`):
+ * they are checked after a session is restored, and when one fails the app ended it early, so the account signs in again.
  * @example
  * export const Planner = account("planner", {
  *   signIn: magicLinkSignInFlow,
  *   mem: (m) => m.set(PiaKeys.expectedRecipient, { email: "kat@jbtec.example" }),
  *   ttl: "15m",
+ *   stillIn: [Trait.visible(HeaderSel.userMenu)],
  * });
  * export const addMachineFlow = engine.map({ as: Planner }).gotoPage(NavEquipmentBlock).method(AddMachineBlock);
  */
-export function account(name: string, opts: { signIn: Flow<Checkpoint<string>>; mem?: (mem: MemPage) => void; ttl?: Duration }): Account {
+export function account(name: string, opts: { signIn: Flow<Checkpoint<string>>; mem?: (mem: MemPage) => void; ttl?: Duration; stillIn?: readonly Trait[] }): Account {
   const acc: Account = {
     name,
     signIn: opts.signIn,
     ...(opts.mem ? { mem: opts.mem } : {}),
     ...(opts.ttl !== undefined ? { ttlMs: durationMs(opts.ttl) } : {}),
+    ...(opts.stillIn ? { stillIn: opts.stillIn } : {}),
   };
   // The same account declared again (its file imported twice) replaces itself.
   const key = stepsOf(opts.signIn);
@@ -112,6 +121,20 @@ async function restore(page: Page, session: Session): Promise<void> {
   }
 }
 
+/** Whether the restored session is still signed in: the account's `stillIn` Traits hold on the app's start page. An account without any says yes. */
+async function isStillIn(acc: Account, page: Page, mem: MemPage): Promise<boolean> {
+  if (!acc.stillIn?.length) return true;
+  const base = envString("WAYGRAPH_BASE_URL");
+  if (!base) throw new Error(`waygraph: account "${acc.name}" has stillIn, which is checked on the app's start page: set baseUrl in config/waygraph.config.ts`);
+  try {
+    await page.goto(new URL("/", base).href, { waitUntil: "domcontentloaded" });
+    await runVerify([...acc.stillIn], undefined, page, mem, `still-in-as-${acc.name}`);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * The step a flow `as` an account starts with: a fresh session, then the account's kept one, or its sign-in flow the
  * first time (whose steps run inside this one). From the start, back to the start: the flow's own first step follows.
@@ -138,7 +161,11 @@ export function signInStep(acc: Account): SomeBlock {
         if (kept) {
           sessions.set(acc.name, kept);
           await restore(page, kept.state);
-          return;
+          if (await isStillIn(acc, page, mem)) return;
+          // The app ended it early: forget it, here and on disk, and sign in again.
+          sessions.delete(acc.name);
+          forgetSaved(acc.name, person);
+          await clearSessionState(page.context(), page);
         }
         // Good from the moment the sign-in starts: a ttl counts from when the app signed the person in.
         await acc.signIn.run(page.context(), mem, { page });

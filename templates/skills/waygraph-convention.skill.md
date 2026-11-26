@@ -244,8 +244,9 @@ reported is fixed once in waygraph, a gap worked around is copied into every pro
   `account("leadership", { signIn: loginLeadershipFlow, mem: (m) => m.set(Keys.recipient, { email: "cesar@…" }) })`.
   Waygraph loads `src/accounts/`, so the sign-in flow played on its own (a demo) signs in as that person too.
   When the app signs people out after a while, give the account a `ttl` a little under it (`ttl: "15m"`): an older
-  session signs in again, and a good one is saved so later runs and test workers reuse it. Never save a session by
-  hand (`storageState` files, cookies in fixtures).
+  session signs in again, and a good one is saved so later runs and test workers reuse it. When the app can end a session
+  early, add `stillIn: [Trait.visible(HeaderSel.userMenu)]`: Traits that hold on the start page while signed in, checked after
+  a session is restored; a failure signs in again. Never save a session by hand (`storageState` files, cookies in fixtures).
 - **`src/flows/` holds use cases and mirrors the front end's endpoints**: a folder per page (`flows/auth/login/`) with one
   file per scenario named for its outcome (`success.flow.ts`, `wrong-password.flow.ts`, `empty-fields.flow.ts`), and
   `(user-stories)/` (any `(group)`) for flows that cross pages. Export names are `<page><Outcome>Flow`. Not one file per

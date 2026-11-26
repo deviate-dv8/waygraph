@@ -2,7 +2,7 @@
 // and person, read back by a later run or test worker until its time to live runs out. Only an account with a `ttl`
 // is saved: without one, nothing says how long the app keeps a session.
 import { createHash } from "node:crypto";
-import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { BrowserContext } from "@playwright/test";
 import { envFlag, envString } from "../env.js";
@@ -57,6 +57,12 @@ export function readSaved(account: string, person: string, now = Date.now()): Ti
     // A file cut off or hand-edited is the same as none: the account signs in again and writes a new one.
   }
   return undefined;
+}
+
+/** Removes the saved session (the app ended it): the next process signs in again. */
+export function forgetSaved(account: string, person: string): void {
+  const dir = folder();
+  if (dir) rmSync(fileOf(dir, account, person), { force: true });
 }
 
 /** Saves a session for later processes: written whole, then moved into place, readable only by its owner. */

@@ -17,6 +17,7 @@ against a real consumer.
 - **`waygraph info`** - prints what waygraph detects in a project (version, config file, base URL and where it came from, .env files, counts, labels, regression sets); `--verbose` and `--json`.
 - **Typed selectors** - `sel.css` / `role` / `testId` / `text` / `label` / `placeholder` / `altText` / `title` / `within` build the strings Playwright's `getBy…` make, typed from its types; plain strings stay fine in a `_sel.ts`, and the manifest and Pilot's coverage read a `sel.*` entry with fixed arguments as its string.
 - **No generated page names** - `waygraph types` and `src/waygraph-pages.d.ts` are gone; page names in `to`, `covers` and `from` are plain strings checked by `waygraph check` / `typecheck` (with a did-you-mean). Whether `to: () => Page` could bring editor completion back without a file (mutually-linking pages may give circular types) is untried.
+- **A session the app ended early** - `account({ stillIn: [Trait…] })`: Traits that hold on the start page while signed in, checked after a session is restored; a failure signs in again. A session that ends in the middle of a flow (after its first step) isn't retried.
 - **Pilot, next** - the coverage view in Waygraph Studio's live session.
 - **Session refactor** - `mem.trail` (what each step saw, typed by the page's read keys) is in. Replacing `(page, mem)` with one Session object in every hook, and Block kinds as classes, waits for 1.0.0: it breaks every Block for a model `mem` already gives.
 - **Page object, the rest** - a page is one object (`url`/`from`, `read`, `do`, `expects`), a layout has `interrupts`, a
@@ -38,9 +39,6 @@ against a real consumer.
 - **Soft expectations** - a step already reports every expectation it didn't meet; a flow-level `soft` mode would go on
   to the next steps and fail the run at the end, so one QA case reports every expected result it checks.
 
-- **A session the app ended early** - an account's `ttl` says how long a session lasts; an account could also say how
-  to tell it's still signed in (a check after restoring it), and sign in again when it isn't, instead of failing the
-  flow's first step.
 - **Selectors per device** - a `_sel.ts` entry with one selector per device (`menu: { desktop: "nav .menu", mobile:
   "button[aria-label=Menu]" }`), picked by the device the flow plays on; kept as plain data so other drivers can use
   it. The manifest and Waygraph Studio list the variants; `waygraph check` warns about a device an entry has none for. A
