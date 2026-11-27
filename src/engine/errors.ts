@@ -39,6 +39,11 @@ export const WAYGRAPH_ERRORS = {
     means: "`.flow()` was given an input for a sub-flow that takes none (it has no `map({ input })`).",
     fix: "Declare the sub-flow's input with `map({ input: SomeKey })`, or drop `input` from the `.flow()` call.",
   },
+  WG_MAP_REFUSED_NO_CHECKS: {
+    where: "engine/flow/map-refused.ts - .refused(page, landing, traits)",
+    means: "A refused step has no Traits, so nothing says what the app's refusal looks like: the step would assert nothing.",
+    fix: "List what must hold when the app refuses: the URL it sends the person to, a message that shows, content that is gone (Trait.url, Trait.visible, Trait.absent, or your own Trait).",
+  },
   WG_MAP_LANDS: {
     where: "engine/flow/map-builder.ts - .method/.gotoPage/.gotoExternal(Block, { lands })",
     means: "A step said which of its Block's outcomes the flow continues from (`lands`), and the Block resolved to another one - or `lands` names a Checkpoint the Block never resolves to.",
@@ -242,6 +247,9 @@ export const MSG_MAP_NO_INPUT = (firstStep: string) =>
 
 export const MSG_MAP_LANDED_ELSEWHERE = (blockName: string, landed: string, lands: string) =>
   `Waygraph map: "${blockName}" landed on ${landed}, but this flow continues from ${lands} (lands: ${lands})`;
+
+export const MSG_MAP_REFUSED_NO_CHECKS = (page: string) =>
+  `Waygraph map: .refused(${page}, …) has no Traits - say what the app's refusal looks like (Trait.url, Trait.visible, Trait.absent, …)`;
 
 export const MSG_MAP_LANDS_NOT_AN_OUTCOME = (blockName: string, lands: string, outcomes: readonly string[]) =>
   `Waygraph map: "${blockName}" never lands on ${lands} - its outcomes are ${outcomes.join(", ")}`;

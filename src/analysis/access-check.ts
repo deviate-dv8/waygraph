@@ -50,6 +50,15 @@ export async function checkAccess(projectDir: string): Promise<AccessWarning[]> 
       warnings.push({ file: relative(projectDir, absFile), flow: exportName, account, what, given });
     };
     for (const step of steps) {
+      // A refused step opens pages on purpose to be turned away: it is wrong only when the account IS given one of them.
+      const refused = (step.block as { __waygraphRefused?: readonly string[] }).__waygraphRefused;
+      if (refused) {
+        for (const tag of refused) if (pageGiven.get(tag)?.includes(account) && !seen.has(`refused ${tag}`)) {
+          seen.add(`refused ${tag}`);
+          warnings.push({ file: relative(projectDir, absFile), flow: exportName, account, what: `refused ${tag}`, given: [] });
+        }
+        continue;
+      }
       const given = givenTo(step.block);
       if (given) warn(step.name, given);
       // A step onto a page it isn't given (a Page Block's own `for` already said so).

@@ -189,6 +189,10 @@ export async function checkCase(args: string[]): Promise<void> {
       }
       const access = await checkAccess(proj);
       for (const a of access) {
+        if (a.what.startsWith("refused ")) {
+          console.warn(`waygraph check: ${a.file} (${a.flow}) expects ${a.account} to be refused ${a.what.slice(8)}, but ${a.account} is given it (its for): the refusal can never be right`);
+          continue;
+        }
         console.warn(`waygraph check: ${a.file} (${a.flow}) runs as ${a.account}, but ${a.what} is only for ${a.given.join(", ")} - run it as one of them, or give ${a.account} ${a.what} (its for)`);
       }
       if (access.length > 0) console.log(`waygraph check: ${access.length} step${access.length === 1 ? "" : "s"} an account isn't given`);

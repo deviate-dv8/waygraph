@@ -37,6 +37,7 @@ and it throws, naming the factory to use.
 | `.gotoPage(b)` | a Nav or Page Block on your app |
 | `.gotoExternal(b)` | a Nav Block on another site (a mail catcher, a REST client) |
 | `.method(b)` | a Method or API Block |
+| `.refused(page, landing, [Trait…])` | opens a page the flow isn't allowed into and expects the app to turn it away ([below](#a-negative-case-refused)) |
 | `.set(key, value)` | sets a mem key for the steps after it: a value, or one worked out from mem |
 | `.steps(part)` | a part made with `steps()`: the same steps in several flows |
 | `.flow(sub, { reset, expect })` | another flow's steps, in the same page and mem; `expect` is checked once it's done |
@@ -186,6 +187,29 @@ blocks the flow (`WG_GIVEN_FAILED`) instead of failing it. Shared lists are name
 ```ts
 engine.map({ as: Planner, given: [SeedDownMachine] }).gotoPage(RegistryPage, { expect: [...] });
 ```
+
+## A negative case: `.refused()`
+
+A scenario that opens a page it must not reach (an RBAC screen, a signed-out catalogue) says how the app turns it away, as
+Traits, and where the person ends up:
+
+```ts
+export const viewerRefusedFlow = engine
+  .map({ as: Viewer, title: "A viewer can't open the admin screen", labels: ["rbac"] })
+  .refused(Admin, Login, [Trait.url({ pathname: "/login" }), Trait.visible(LoginSel.notice)])
+  .method(Login.do.fillUsername)        // typed, and played, as being on Login from here
+```
+
+- **The Traits are the definition of the refusal**, whatever the app does: a redirect (`Trait.url`), a message
+  (`Trait.visible`, `Trait.contains`), content that must be gone (`Trait.absent(AdminSel.heading)`), or your own `Trait` with any
+  code. Every one must hold; each is evaluated and retried like `verify`.
+- **Nothing is assumed.** The page's own arrival checks are not run, and a thrown error (a timeout, a failed navigation, a
+  crash) fails the step: only a Trait that was evaluated and held is evidence. So an app that renders the page anyway, or
+  renders it with a "denied" message over it, fails the step unless you wrote `Trait.absent` for its content.
+- **Refused in place:** name the same page twice (`.refused(Admin, Admin, [Trait.visible(Sel.denied), Trait.absent(AdminSel.heading)])`).
+- **At least one Trait** (`WG_MAP_REFUSED_NO_CHECKS`): a refusal that asserts nothing is not a test.
+- **`waygraph check`:** a refused step doesn't count as "using a page the account isn't given", and warns if the account *is*
+  given the page (`for`), since the refusal could never be right.
 
 ## Two outcomes: `lands` or `.branch()`
 

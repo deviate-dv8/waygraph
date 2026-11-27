@@ -19,7 +19,7 @@ import {
   MSG_MAP_STEPS_END,
 } from "../errors.js";
 import type { MemKey, MemPage } from "../mem/mem.js";
-import type { Expected } from "../trait/trait.js";
+import type { Expected, Trait } from "../trait/trait.js";
 import type { Flow, FlowSettings } from "./flow.js";
 import type { Steps } from "./map-part.js";
 import type { ExpectList } from "../block/kinds/expect.js";
@@ -30,6 +30,7 @@ import { buildBranchedFlow } from "./map-branch.js";
 import { signInStep } from "./account.js";
 import { inWorld, restoreWorld, type World } from "./world.js";
 import { undoOf } from "./given.js";
+import { landingOf, refusedStep, type RefusedLanding } from "./map-refused.js";
 import { asCleanup, settling, requiring, withoutRequire, settingInput, settingKey, stepExpect, skippable, assertMapKind, assertMapOrigin, assertMapSalt, landsOn, mapKindOf, MapStepOpts, paced, resetBefore, closingStep } from "./map-steps.js";
 import type { MapFlowOpts } from "./map-options.js";
 import { recordOn, type OnChain } from "./map-on.js";
@@ -132,8 +133,7 @@ export class MapBuilder<
    *   .in(Admin_).gotoPage(Requests.nav).method(Requests.do.approve)
    */
   in<K extends Names>(given: Pane<K>): MapBuilder<K extends keyof P ? P[K] : Start, Names, Omit<P, A> & Record<A, Out>, K> {
-    const panes = this.at.settings.panes;
-    const pane = given.name;
+    const panes = this.at.settings.panes, pane = given.name;
     if (!panes?.[pane]) {
       throw new WaygraphError("WG_PANES", `.in(${pane}): ${panes ? `this flow's panes are ${Object.keys(panes).join(", ")}` : "this flow has no panes: declare them with map({ panes: [...] })"}`);
     }
@@ -252,6 +252,16 @@ export class MapBuilder<
   }
 
   /**
+   * Opens a page the flow isn't allowed into: the app refuses, and the flow goes on typed on `landing` (the same page, if it refuses
+   * in place). Passes only when every Trait holds; an error still fails it.
+   * @example .refused(Admin, Login, [Trait.url({ pathname: "/login" }), Trait.visible(LoginSel.notice)])
+   */
+  refused<Open extends Checkpoint<string>, L extends Checkpoint<string>>(open: (NavBlock<Open> | PageBlock<Open>) & { name: string }, landing: RefusedLanding<L>, traits: readonly Trait[]): MapBuilder<L, Names, P, A> {
+    assertMapKind(open, ["nav", "page"], "refused");
+    return this.appendStep(refusedStep(open, landingOf(landing), traits));
+  }
+
+  /**
    * Appends a genuinely cross-origin navigation step (e.g. `(external)/`
    * Blocks in the Waygraph Map convention: mailpit, maildrop.cc) - same
    * kind requirement as {@link gotoPage}, plus the inverse `homeOrigin` check.
@@ -278,9 +288,7 @@ export class MapBuilder<
     block: MethodBlock<Out, NextOut> & { name: string },
     opts?: Omit<MapStepOpts<Lands>, "when"> & WhenOpt<Out, NextOut>,
   ): MapBuilder<Lands, Names, P, A> {
-    if (mapKindOf(block) === "expect") {
-      throw new WaygraphError("WG_MAP_WRONG_KIND", MSG_MAP_METHOD_GOT_EXPECT(block.name));
-    }
+    if (mapKindOf(block) === "expect") throw new WaygraphError("WG_MAP_WRONG_KIND", MSG_MAP_METHOD_GOT_EXPECT(block.name));
     assertMapSalt(block, ["method", "api"], "method");
     return this.appendStep(skippable(stepExpect(landsOn(settling(paced(block, opts), opts?.settle), opts?.lands), opts?.expect), opts?.when), opts?.ff);
   }
@@ -400,9 +408,7 @@ export class MapBuilder<
         : Extract<Out, Checkpoint<K>>;
     }[keyof Routes & string]
   > {
-    if (this.at.chain.length === 0) {
-      throw new WaygraphError("WG_MAP_BRANCH_NO_PRIOR_STEP", MSG_MAP_BRANCH_NO_PRIOR_STEP);
-    }
+    if (this.at.chain.length === 0) throw new WaygraphError("WG_MAP_BRANCH_NO_PRIOR_STEP", MSG_MAP_BRANCH_NO_PRIOR_STEP);
     const before = this.finished();
     const resolvedRoutes: Record<string, Flow<Checkpoint<string>> | null> = {};
     for (const [tag, fn] of Object.entries(
