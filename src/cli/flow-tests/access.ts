@@ -2,7 +2,9 @@
 // (`for`). Signed in as the account, each layout shows exactly the links it's given, and each page it isn't given
 // doesn't open.
 import { test, type BrowserContext, type Page } from "@playwright/test";
-import { givenTo } from "../../engine/block/access.js";
+import { givenTo, refusalOf } from "../../engine/block/access.js";
+import { checkpoint } from "../../engine/checkpoint/checkpoint.js";
+import { refusedStep } from "../../engine/flow/map-refused.js";
 import { layoutState, linkShowing, type Layout } from "../../engine/block/kinds/layout.js";
 import type { LayoutLink } from "../../engine/block/kinds/layout.js";
 import type { PageMethodEntry } from "../../engine/block/kinds/page.js";
@@ -117,7 +119,14 @@ export async function registerAccessTests(projectDir: string): Promise<void> {
         const tag = (block as Marked).__waygraphTo?.[0];
         const open = tag ? opener(scan.blocks, tag, acc) : undefined;
         if (!tag || !open) continue;
-        if (!(await openAs(acc, open, context, page))) problems.push(`${tag} opened for ${acc.name}, who isn't given it (for: ${givenTo(block)?.join(", ")})`);
+        const refusal = refusalOf(block);
+        if (refusal) {
+          // The page says how it turns this account away: that is what must be on the screen, not just "it didn't open".
+          const failed = await openAs(acc, refusedStep(open, checkpoint(tag), refusal), context, page);
+          if (failed) problems.push(`${tag} for ${acc.name}, who isn't given it: the refusal wasn't what ${tag} says (refused): ${messageOf(failed)}`);
+        } else if (!(await openAs(acc, open, context, page))) {
+          problems.push(`${tag} opened for ${acc.name}, who isn't given it (for: ${givenTo(block)?.join(", ")})`);
+        } else test.info().annotations.push({ type: "refusal not checked", description: `${tag}: it didn't open for ${acc.name}, but it says nothing about how it refuses (refused: [Trait…]), so any failure passes` });
       }
       if (problems.length) throw new Error(`access as ${acc.name}:\n  ${problems.join("\n  ")}`);
     });

@@ -1,4 +1,4 @@
-import { definePageBlock, type Trait } from "waygraph";
+import { definePageBlock, Trait } from "waygraph";
 import { Admin } from "../../../app.js";
 import { AdminUser } from "../../../accounts/accounts.js";
 
@@ -18,4 +18,6 @@ export const AdminPage = definePageBlock({
   url: "https://app.test/admin",
   verify: [adminTitle],
   for: [AdminUser],
+  // What the app shows an account that isn't an admin (a spec changes it to see a refusal that isn't what the page says).
+  refused: [Trait.text("h1", process.env["ACCESS_REFUSAL"] ?? "Not allowed")],
 });

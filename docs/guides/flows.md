@@ -208,6 +208,8 @@ export const viewerRefusedFlow = engine
   renders it with a "denied" message over it, fails the step unless you wrote `Trait.absent` for its content.
 - **Refused in place:** name the same page twice (`.refused(Admin, Admin, [Trait.visible(Sel.denied), Trait.absent(AdminSel.heading)])`).
 - **At least one Trait** (`WG_MAP_REFUSED_NO_CHECKS`): a refusal that asserts nothing is not a test.
+- **On the page:** `definePageBlock({ for: [Admin], refused: [Trait…] })` says once how the app refuses an account that isn't given it, and
+  the generated access tests assert it ([Layouts](./layouts)).
 - **`waygraph check`:** a refused step doesn't count as "using a page the account isn't given", and warns if the account *is*
   given the page (`for`), since the refusal could never be right.
 

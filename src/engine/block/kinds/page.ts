@@ -214,12 +214,10 @@ export type PageBlockOptions<
   /** Optional click-nav onto this page. XOR with `url`. */
   click?: string | ((mem: MemPage) => string);
   instanceOptions?: Block<Checkpoint<string>, Out>["instanceOptions"];
-  /**
-   * The accounts that can open this page; without it, every account. The access tests try it as each other account
-   * and expect it not to open; `waygraph check` flags a flow as one of them that goes there.
-   * @example for: [PlantManager, Admin]
-   */
+  /** The accounts that can open this page (without it, every account); the access tests try it as the others. @example for: [PlantManager, Admin] */
   for?: readonly Account[];
+  /** How the app turns an account not in `for` away: Traits that hold after opening this page as one. The access tests assert them. @example refused: [Trait.url({ pathname: "/403" })] */
+  refused?: readonly Trait[];
 };
 
 /**
@@ -301,7 +299,7 @@ export function definePageBlock<
       `definePageBlock("${options.name}"): pass url XOR click (or neither for arrival-only hub)`,
     );
   }
-  const { nav, expects, methods, do: doOf, read: readOf, readAs, for: given, needs, from: opensFrom, query, route, frame, covers, links: linksOf, opens: opensBy, interrupts, ...restOptions } = options;
+  const { nav, expects, methods, do: doOf, read: readOf, readAs, for: given, refused, needs, from: opensFrom, query, route, frame, covers, links: linksOf, opens: opensBy, interrupts, ...restOptions } = options;
   if (frame) registerFrame(options.checkpoint === undefined ? "" : typeof options.checkpoint === "string" ? options.checkpoint : options.checkpoint.__state, frame);
   if (route === "folder" && (options.url !== undefined || options.click !== undefined)) {
     throw new Error(`definePageBlock("${options.name}"): route: "folder" gives the address; drop url/click`);
@@ -310,7 +308,7 @@ export function definePageBlock<
   const rest = { ...restOptions, checkpoint: cp, ...(folderUrl ? { url: folderUrl } : {}) };
   const pageUrl = folderUrl ?? options.url;
   const built = defineNavigating(rest) as unknown as PageBlock<Out, M, Nav, E, R, U, Q, F, Lk>;
-  markFor(built, given);
+  markFor(built, given, refused);
   declareNeeds(built, options.checkpoint === undefined ? undefined : cp.__state, covers, needs);
   // A page's screenshot is taken whenever a step lands on it, not only when this hub runs as a step.
   if (options.screenshot) screenshotPage(cp.__state, options.screenshot === true ? {} : options.screenshot);

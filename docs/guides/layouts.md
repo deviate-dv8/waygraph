@@ -91,6 +91,12 @@ export const AddMachineBlock = defineMethodBlock({ name: "add-machine", from: Eq
 - `waygraph test --flows` adds one **access test** per account (`access › planner`, tagged `@access @planner`): signed
   in as it, each layout shows exactly the links it's given, and each page it isn't given doesn't open. See
   [Testing](./testing#access-tests).
+- **Say how a page refuses.** A page given to some accounts says what the app shows the others, as Traits:
+  `definePageBlock({ for: [Admin], refused: [Trait.url({ pathname: "/403" })] })` (a redirect, a message, content that must be
+  gone: `Trait.absent`, or your own Trait). The access test then asserts that refusal on the screen instead of assuming one
+  because the page didn't open: a page that renders for the wrong account, or refuses some other way, fails it. Without
+  `refused`, the access test only checks that the page doesn't open, and says in its annotations that any failure passes.
+  A flow that tries it on purpose is `.refused(Page, Landing, [Trait…])` ([Flows](./flows#a-negative-case-refused)).
 - `waygraph check` flags a flow that runs as an account (`map({ as })`) and uses a link, Method or page that account
   isn't given.
 - Waygraph Studio draws a shell once, with a line to each page its links lead to, and can show the map as one account sees
