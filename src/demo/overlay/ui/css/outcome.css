@@ -5,6 +5,16 @@
   transition: opacity .3s var(--ease-mac), transform .3s var(--ease-mac);
 }
 #wg-outcome.wg-in { opacity: 1; transform: translateY(0); }
+/* Many expectations, changes and calls: the card keeps to its slot, and each section's list scrolls by itself (the calls keep a few rows
+   to filter and read), instead of the whole card running off the screen or its calls scrolling out of sight. */
+#wg-outcome { overflow: hidden; }
+#wg-outcome .wg-outcome-section { display: flex; flex-direction: column; overflow: hidden; min-height: 3.25rem; flex: 0 1 auto; }
+#wg-outcome .wg-outcome-section > :is(ul, dl) { overflow-y: auto; overscroll-behavior: contain; flex: 1 1 auto; min-height: 0; }
+#wg-outcome .wg-outcome-section:has(.wg-calls-list) { flex-shrink: 0.2; }
+#wg-outcome .wg-outcome-section:has(.wg-calls-list) { min-height: 7.5rem; }
+/* In the bottom-centre slot it is the one that gives way: capped, and shrinking long before the caption above it or the step panel
+   below it (their shrink is 1; its is 20), so a long card never pushes either up or squeezes it. The id twice beats the slot's own max-height. */
+#wg-chrome #wg-outcome { max-height: min(34vh, 360px); flex: 0 20 auto; }
 /* A row pops a little as it's ticked. */
 #wg-outcome .wg-outcome-mark { transition: transform .2s var(--ease-mac); }
 #wg-outcome .wg-outcome-row:not([data-state="pending"]) .wg-outcome-mark { animation: wg-outcome-tick .25s var(--ease-mac); }

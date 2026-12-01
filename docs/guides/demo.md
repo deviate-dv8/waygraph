@@ -28,7 +28,9 @@ The before-step panel lists what the step expects (`expect: [...]`). After it:
   (`cart.count 0 > 1`; a list by its size); under **API calls**, each HTTP call the step made (the page's `fetch`/XHR and an
   API Block's request) as a row: the method, the route, the status in words (`201 Created`, `404 Not Found`) and the
   time. Calls to other sites (analytics, a CDN) are counted and left out. A failed step shows the card next to its fail
-  panel.
+  panel. The card keeps to a third of the screen and each of its lists scrolls by itself, so a step with dozens of calls never
+  pushes the caption up or squeezes the step panel; past four calls a **filter** appears above them (type a method, a path or a
+  status, several words narrow it; the *failed* toggle keeps the ones that failed; "5 of 30" says how many show).
 - A click on a call row opens the **call modal**: the request (method, address, headers, body) beside the response
   (status and why, headers, body), and a *Copy as cURL*. Credentials (`authorization`, cookies, fields named like a
   password or token) are masked. The same calls are in the [run log](../reference/run-log) (`step:call`).
@@ -154,6 +156,11 @@ demo: {
 | `panel` | the step panel (the step, Next, the progress). Without it the demo moves on by itself, slides show as captions (held as long as they're read or spoken), and a failed step still shows its panel |
 | `checks` | the rings on what each step's checks looked at, and the card of what was expected and what the page now shows |
 | `todos` | the checklist docks (`ctx.ui.todos`) |
+| `calls` | the HTTP calls on a step's card, and the modal each one opens |
+
+**Per flow.** A flow says its own over the config's, with the same keys: `map({ overlay: { calls: false } })` hides the calls card for a flow
+that makes dozens of calls nobody needs to read, and `map({ overlay: { calls: true } })` shows it in a demo whose config hides it. A part the
+flow doesn't mention stays as the config says; every part is on by default.
 
 The cursor, the typing, the rings on what a step clicks or fills, and the captions always show.
 

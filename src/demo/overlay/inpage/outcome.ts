@@ -26,6 +26,61 @@ export function showOutcome(card: OutcomeCard) {
       __wgEl("div", { class: "flex items-center gap-1.5 text-xs font-semibold text-label-2 mb-1" }, __wgIcon(icon), title),
       ...rows,
     );
+  /** The calls a step made: a list that scrolls inside the card, and (past a few) a filter by text, with a "failed" toggle. */
+  const callsSection = () => {
+    const all = card.calls ?? [];
+    const rows = all.map((c) => {
+      const row = __wgEl(
+        "li",
+        { class: "wg-call-row flex cursor-pointer items-baseline gap-2 rounded-control px-1 py-0.5 text-xs hover:bg-fill", attrs: { title: "Open the request and the response" } },
+        __wgEl("span", { class: "w-11 flex-none font-mono text-2xs font-semibold " + (c.method === "GET" ? "text-blue" : c.method === "DELETE" ? "text-red" : c.method === "POST" ? "text-green" : "text-orange") }, c.method),
+        __wgEl("span", { class: "min-w-0 flex-1 truncate font-mono" }, c.name.indexOf(c.method + " ") === 0 ? c.name.slice(c.method.length + 1) : c.name),
+        __wgEl("span", { class: "flex-none font-semibold " + (c.failed ? "text-red" : "text-green") }, c.words),
+        __wgEl("span", { class: "flex-none text-2xs tabular-nums text-label-3" }, c.ms + " ms"),
+      );
+      row.addEventListener("click", () => window.__wgOpenCall?.(c));
+      return { row, call: c, text: (c.method + " " + c.name + " " + c.url + " " + c.words + " " + c.status).toLowerCase() };
+    });
+    const count = __wgEl("span", { class: "ml-auto text-2xs text-label-3 tabular-nums" });
+    let onlyFailed = false;
+    let needle = "";
+    const apply = () => {
+      let shown = 0;
+      for (const r of rows) {
+        const show = (!onlyFailed || r.call.failed) && (!needle || needle.split(/\s+/).every((w) => r.text.indexOf(w) >= 0));
+        r.row.style.display = show ? "" : "none";
+        if (show) shown += 1;
+      }
+      count.textContent = shown + " of " + all.length;
+    };
+    // A few calls need no filter; a page that makes dozens does.
+    const filter =
+      all.length > 4
+        ? (() => {
+            const input = __wgEl("input", { class: "field h-5 min-w-0 flex-1 px-1 text-2xs", attrs: { type: "text", placeholder: "Filter calls: method, path, status", "aria-label": "Filter calls" } }) as HTMLInputElement;
+            input.addEventListener("keydown", (ev) => ev.stopPropagation());
+            input.addEventListener("input", () => {
+              needle = input.value.trim().toLowerCase();
+              apply();
+            });
+            const failed = __wgEl("button", { class: "capsule material h-5 px-2 text-2xs font-semibold cursor-pointer", attrs: { type: "button", title: "Only the calls that failed" } }, "failed");
+            failed.addEventListener("click", () => {
+              onlyFailed = !onlyFailed;
+              failed.classList.toggle("bg-fill", onlyFailed);
+              apply();
+            });
+            return __wgEl("div", { class: "mb-1 flex items-center gap-1" }, input, failed, count);
+          })()
+        : null;
+    apply();
+    return section(
+      "network",
+      "API calls",
+      filter,
+      __wgEl("ul", { class: "wg-calls-list flex flex-col gap-0.5" }, rows.map((r) => r.row)),
+      card.callsLeftOut ? __wgEl("div", { class: "text-2xs text-label-2 mt-0.5" }, card.callsLeftOut + " to other sites left out") : null,
+    );
+  };
   const expects = card.expects.length
     ? section(
         "checklist",
@@ -73,29 +128,7 @@ export function showOutcome(card: OutcomeCard) {
   const handled = card.interrupts?.length
     ? section("info", "Handled on the way", __wgEl("ul", { class: "flex flex-col gap-0.5 text-xs" }, card.interrupts.map((i) => __wgEl("li", {}, i))))
     : null;
-  const calls = card.calls?.length
-    ? section(
-        "network",
-        "API calls",
-        __wgEl(
-          "ul",
-          { class: "flex flex-col gap-0.5" },
-          card.calls.map((c) => {
-            const row = __wgEl(
-              "li",
-              { class: "wg-call-row flex cursor-pointer items-baseline gap-2 rounded-control px-1 py-0.5 text-xs hover:bg-fill", attrs: { title: "Open the request and the response" } },
-              __wgEl("span", { class: "w-11 flex-none font-mono text-2xs font-semibold " + (c.method === "GET" ? "text-blue" : c.method === "DELETE" ? "text-red" : c.method === "POST" ? "text-green" : "text-orange") }, c.method),
-              __wgEl("span", { class: "min-w-0 flex-1 truncate font-mono" }, c.name.indexOf(c.method + " ") === 0 ? c.name.slice(c.method.length + 1) : c.name),
-              __wgEl("span", { class: "flex-none font-semibold " + (c.failed ? "text-red" : "text-green") }, c.words),
-              __wgEl("span", { class: "flex-none text-2xs tabular-nums text-label-3" }, c.ms + " ms"),
-            );
-            row.addEventListener("click", () => window.__wgOpenCall?.(c));
-            return row;
-          }),
-        ),
-        card.callsLeftOut ? __wgEl("div", { class: "text-2xs text-label-2 mt-0.5" }, card.callsLeftOut + " to other sites left out") : null,
-      )
-    : null;
+  const calls = card.calls?.length ? callsSection() : null;
   const had = __wgById("wg-outcome");
   if (!expects && !changes && !handled && !calls) {
     had?.remove();

@@ -12,6 +12,7 @@ export const hybridSeedingFlow = engine
     description: "A note is filed through the API, the shopper adds an item in the browser, and the API confirms the shopper's notes: one story across both.",
     labels: ["hybrid", "api", "seeded"],
     given: [SeedShopperNote],
+    overlay: { calls: true },   // the card of what the API calls sent and got back (on by default; { calls: false } hides it)
     memStub: true,
   })
   .gotoPage(Inventory)

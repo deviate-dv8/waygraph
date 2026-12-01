@@ -272,6 +272,7 @@ to the name unless the key has `{pane}`, and a voice-over's subtitles move with 
 | `sessionReset: true` | starts with fresh cookies and storage when it follows another flow |
 | `expectedFailure: "why"` | the flow is meant to fail (a locked-out user); passes when it does |
 | `demoPace`, `highlightStyle` | demo speed and ring style ([Demo](./demo)) |
+| `overlay: { calls: false }` | which parts of the demo's overlay this flow shows, over the config's; every part is on by default ([Demo](./demo#what-the-overlay-shows)) |
 | `homeOrigin` | checks each Nav's URL is on this origin (`gotoExternal` checks it isn't) |
 
 ## Accounts

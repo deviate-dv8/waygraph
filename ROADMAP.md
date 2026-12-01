@@ -19,6 +19,7 @@ against a real consumer.
 - **No generated page names** - `waygraph types` and `src/waygraph-pages.d.ts` are gone; page names in `to`, `covers` and `from` are plain strings checked by `waygraph check` / `typecheck` (with a did-you-mean). Whether `to: () => Page` could bring editor completion back without a file (mutually-linking pages may give circular types) is untried.
 - **A session the app ended early** - `account({ stillIn: [Trait…] })`: Traits that hold on the start page while signed in, checked after a session is restored; a failure signs in again. A session that ends in the middle of a flow (after its first step) isn't retried.
 - **Refused steps** - `.refused(page, landing, [Trait…])` for flows, and `refused: [Trait…]` on a page given to some accounts (`for`), which the generated access tests assert instead of assuming. Next: Studio shows a page's refusal and the refused edge on the map.
+- **Calls card** - the outcome card keeps to a third of the screen with scrolling sections, filters its calls (text, failed), and a flow can hide or show it with `map({ overlay: { calls } })`.
 - **Pilot, next** - the coverage view in Waygraph Studio's live session.
 - **Session refactor** - `mem.trail` (what each step saw, typed by the page's read keys) is in. Replacing `(page, mem)` with one Session object in every hook, and Block kinds as classes, waits for 1.0.0: it breaks every Block for a model `mem` already gives.
 - **Page object, the rest** - a page is one object (`url`/`from`, `read`, `do`, `expects`), a layout has `interrupts`, a

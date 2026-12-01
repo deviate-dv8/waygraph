@@ -6,6 +6,7 @@ import type { EngineConfig } from "../engine/config.js";
 import type { MemPage } from "../engine/mem/mem.js";
 import type { DemoPace } from "../engine/stub/pace.js";
 import type { HighlightStyleDefaults } from "../engine/stub/ring.js";
+import type { OverlaySettings } from "../engine/flow/map-options.js";
 import type { WgPage } from "../demo/types.js";
 import type { SomeBlock } from "../engine/block/some-block.js";
 
@@ -28,6 +29,8 @@ export interface PlayStep {
   /** Set on a flow's last step when the flow is meant to fail (`map({ expectedFailure })`). */
   expectedFailureReason?: string | undefined;
   demoPace?: DemoPace | undefined;
+  /** The overlay parts its flow shows or hides (`map({ overlay })`). */
+  overlay?: OverlaySettings | undefined;
   highlightStyle?: HighlightStyleDefaults | undefined;
   /** The browser size its flow plays at (`map({ device })`); set on a segment's first step. */
   viewport?: { width: number; height: number } | undefined;

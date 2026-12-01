@@ -8,6 +8,7 @@ import type { createOverlayStage } from "../overlay/overlay-stage.js";
 import type { Gate } from "./gate.js";
 import type { Pacing } from "./pacing.js";
 import { envFlag, envString } from "../../engine/env.js";
+import type { OverlaySettings } from "../../engine/flow/map-options.js";
 
 /** A step as the stepper sees it (the runner's PlayStep). */
 export interface StepperStep {
@@ -18,6 +19,7 @@ export interface StepperStep {
   flowDescription?: string | undefined;
   expectedFailureReason?: string | undefined;
   demoPace?: DemoPace | undefined;
+  overlay?: OverlaySettings | undefined;
   highlightStyle?: HighlightStyleDefaults | undefined;
   wasFastForward?: boolean | undefined;
 }

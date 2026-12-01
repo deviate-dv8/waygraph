@@ -1,6 +1,7 @@
 // The demo's step-through UI: before each step a panel (what's about to happen, its mem, the Next gate), after it the
 // result (rings, slides, todos), and on a failure a panel with Retry / Stop. The runner's demo mode calls these
 // around each step it plays.
+import { setFlowOverlay } from "../overlay/hidden.js";
 import { trackReads } from "./last-read.js";
 import type { Checkpoint } from "../../engine/checkpoint/checkpoint.js";
 import type { MemPage } from "../../engine/mem/mem.js";
@@ -144,6 +145,7 @@ export async function createStepper(page: WgPage, mem: MemPage, steps: readonly 
 
     async before(index) {
       view = viewOf(ctx, index);
+      setFlowOverlay(view.step.overlay);
       paceStep(pacing, view.step, demoFast, options.fastBlocks);
       const panel = await showBefore(ctx, view);
       applyMemEdits(ctx, view, await gate.wait());

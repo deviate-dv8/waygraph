@@ -197,6 +197,7 @@ function stepsOf(segments: readonly Segment[], options: PlayOptions, { episodes 
       ...(info.given ? { given: true } : {}),
       ...(undoOf(info.block) ? { undoOf: undoOf(info.block) } : {}),
       demoPace: segment.flow.demoPace,
+      overlay: segment.flow.overlay,
       highlightStyle: segment.flow.highlightStyle,
       ...(info.wasFastForward ? { wasFastForward: true, ffSource: info.ffSource } : {}),
     }));

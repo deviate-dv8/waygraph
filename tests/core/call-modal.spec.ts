@@ -46,3 +46,42 @@ test("a step's calls are on its card, and a row opens the request and the respon
   await root.locator(".wg-call-row").nth(1).click();
   await expect(root.locator("#wg-call-modal")).toContainText("404 Not Found");
 });
+
+test("many calls: the card stays on the screen, its list scrolls, and a filter and a failed toggle narrow it", async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 520 });
+  await page.goto("data:text/html,<h1>Shop</h1>");
+  await installOverlay(page, "Seed", null, "Seeding the shopper's note");
+  const calls = Array.from({ length: 30 }, (_, i): CallView => ({
+    ...call,
+    name: i % 2 ? `GET /items/${i}` : `POST /orders/${i}`,
+    method: i % 2 ? "GET" : "POST",
+    url: `https://api.test/${i % 2 ? "items" : "orders"}/${i}`,
+    ...(i % 7 === 0 ? { words: "500 Server Error", status: 500, failed: true } : {}),
+  }));
+  await outcomePiece(page).set(page, {
+    expects: Array.from({ length: 8 }, (_, i) => ({ text: `expectation ${i}`, ok: true })),
+    changes: [],
+    moreChanges: 0,
+    calls,
+    callsLeftOut: 0,
+  });
+  const root = page.locator("#wg-root");
+  const card = root.locator("#wg-outcome");
+  await expect(card).toBeVisible();
+  const box = await card.boundingBox();
+  expect(box && box.y >= 0 && box.y + box.height <= 520).toBe(true);
+  // It is capped (a third of the screen) and it is the one that gives way: the caption above it stays on the screen, whole.
+  expect(box?.height ?? 0).toBeLessThanOrEqual(0.34 * 520 + 1);
+  const caption = await root.locator("#wg-caption-bar").boundingBox();
+  expect(caption && caption.y >= 0 && caption.height > 8).toBe(true);
+  const list = root.locator(".wg-calls-list");
+  expect(await list.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+  const filter = root.locator('input[aria-label="Filter calls"]');
+  await filter.fill("orders/2");
+  await expect(root.locator(".wg-call-row:visible")).toHaveCount(6); // POST /orders/2, 20, 22, 24, 26, 28
+  await filter.fill("");
+  await root.getByRole("button", { name: "failed" }).click();
+  await expect(root.locator(".wg-call-row:visible")).toHaveCount(5); // i = 0, 7, 14, 21, 28
+  await expect(card).toContainText("5 of 30");
+  await page.screenshot({ path: "/tmp/calls-filter.png" });
+});

@@ -2,6 +2,7 @@
 // keeps working untouched; this is a second, richer place to put the same kind of project-level
 // setting, for consumers who'd rather have a real typed file than a JSON field. Real ask: "I
 // think its time to add waygraph config now."
+import type { OverlaySettings } from "../engine/flow/map-options.js";
 import type { LabelsConfig } from "../manifest/labels.js";
 import type { RegressionConfig } from "../manifest/regression.js";
 import { messageOf } from "../engine/errors.js";
@@ -72,20 +73,6 @@ export interface DemoSettings extends RunSettings {
    * keyboard and what the captions say.
    */
   overlay?: OverlaySettings;
-}
-
-/** The parts of a demo's overlay that can be left out. */
-export interface OverlaySettings {
-  /** The title at the top. */
-  banner?: boolean;
-  /** The step panel (the step, Next, the progress). Without it the demo moves on by itself, slides show as captions, and a failed step still shows its panel. */
-  panel?: boolean;
-  /** What each step checked: the rings on the elements its checks looked at, and the card of what was expected and what the page now shows. */
-  checks?: boolean;
-  /** The checklist docks (`ctx.ui.todos`). */
-  todos?: boolean;
-  /** The HTTP calls on a step's card (and the modal each one opens). */
-  calls?: boolean;
 }
 
 /** A recorded demo's voice-over: who speaks, and whether each step's description is spoken too. */

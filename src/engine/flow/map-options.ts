@@ -10,6 +10,20 @@ import type { Device } from "./device.js";
 import type { Pane } from "./panes.js";
 
 /** Flow-level settings for `engine.map({ … })`: `memStub`, `sessionReset`, `expectedFailure`, `demoPace`, `highlightStyle`, `homeOrigin`. */
+/** The parts of a demo's overlay that can be left out. */
+export interface OverlaySettings {
+  /** The title at the top. */
+  banner?: boolean;
+  /** The step panel (the step, Next, the progress). Without it the demo moves on by itself, slides show as captions, and a failed step still shows its panel. */
+  panel?: boolean;
+  /** What each step checked: the rings on the elements its checks looked at, and the card of what was expected and what the page now shows. */
+  checks?: boolean;
+  /** The checklist docks (`ctx.ui.todos`). */
+  todos?: boolean;
+  /** The HTTP calls on a step's card (and the modal each one opens). */
+  calls?: boolean;
+}
+
 /** What a flow says about itself: shown in the flow list, the demo's opening, the run log and Studio, and what `--label` picks by. */
 export interface FlowMeta<Label extends string = string> {
   /** The scenario in a line, in the QA's words: "Sign in with a valid account". */
@@ -32,6 +46,8 @@ export interface FlowMeta<Label extends string = string> {
 }
 
 export interface MapBuilderOptions<Label extends string = string> extends FlowMeta<Label> {
+  /** Which parts of the demo's overlay this flow shows, over the config's `overlay` (each on unless set `false`; `true` shows what the config hides). @example overlay: { calls: false } */
+  overlay?: OverlaySettings;
   /**
    * This project's own origin (e.g. `"https://app.example.com"`) - enables
    * `.gotoPage()`/`.gotoExternal()`'s origin check against a Block's static

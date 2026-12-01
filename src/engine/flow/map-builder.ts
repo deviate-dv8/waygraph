@@ -457,12 +457,9 @@ export class MapBuilder<
   get expectedFailureReason(): string | undefined {
     return this.finished().expectedFailureReason;
   }
-  get demoPace(): Flow<Out>["demoPace"] {
-    return this.finished().demoPace;
-  }
-  get meta(): Flow<Out>["meta"] {
-    return this.finished().meta;
-  }
+  get demoPace(): Flow<Out>["demoPace"] { return this.finished().demoPace; }
+  get overlay(): Flow<Out>["overlay"] { return this.finished().overlay; }
+  get meta(): Flow<Out>["meta"] { return this.finished().meta; }
   get highlightStyle(): Flow<Out>["highlightStyle"] {
     return this.finished().highlightStyle;
   }
