@@ -14,7 +14,7 @@ import type { SomeBlock } from "../engine/block/some-block.js";
 import type { Trait } from "../engine/trait/trait.js";
 import { walkDir } from "./scan.js";
 import { forgetSources, selectorEntries, selectorFilesUnder, selectorsUsed, spanOf, type SelectorEntry, type SourceSpan } from "./selectors.js";
-import { flowLabels, type Labels } from "./labels.js";
+import { flowLabels, labelDescriptions, normalizeLabels, type Labels, type LabelsConfig } from "./labels.js";
 import { leftOutOf, type RegressionSet } from "./regression.js";
 import { siteTree, type SiteTree } from "./site-map.js";
 import { loadLayouts, refreshLayoutRoutes } from "./layouts.js";
@@ -109,6 +109,8 @@ export interface ManifestFlow {
   stepLines: (number | null)[];
   /** What each step expects (the Block's and the step's own), in words: one list per entry of `steps`. */
   stepExpects: string[][];
+  /** The steps that open a page on purpose to be refused (`.refused()`): the step's index, the pages it opens and where the app lands. */
+  refused?: { step: number; pages: string[]; landing: string }[];
   /** The flow's preconditions (`map({ given })`), by Block name. */
   given?: string[];
   /** The named groups (`engine.given(name, [...])`) those preconditions came from. */
@@ -122,7 +124,7 @@ export interface ManifestFlow {
   owner?: string;
   /** What it needs from whoever plays it: the keys no step or account gives. */
   inputs: FlowInput[];
-  settings: { memStub?: true; expectedFailure?: string; sessionReset?: true; demoPace?: unknown };
+  settings: { memStub?: true; expectedFailure?: string; sessionReset?: true; demoPace?: unknown; overlay?: Record<string, boolean> };
   /** Its panes (`map({ panes })`): who is signed in in each, its device, the pane whose context it shares. */
   panes?: { name: string; as?: string; device?: unknown; with?: string }[];
   /** The pane each entry of `steps` plays in, in a flow with panes. */
@@ -150,7 +152,7 @@ export interface ManifestReadBlock {
 export interface Manifest {
   version: number;
   /** `baseUrl`: the address relative urls start from (`WAYGRAPH_BASE_URL`, the config's `baseUrl`), when one is set. */
-  project: { name: string; dir: string; waygraph: string; baseUrl?: string };
+  project: { name: string; dir: string; waygraph: string; baseUrl?: string; baseUrlFrom?: string; env?: { mode: string; files: string[] } };
   /** The project's config file and what it resolves to (as JSON: a function shows as a word), when it has one. */
   config?: { file: string; values: unknown };
   checkpoints: string[];
@@ -171,6 +173,12 @@ export interface Manifest {
   layouts: ManifestLayout[];
   /** The project's accounts (`src/accounts/`), by name: who a flow can run as, and who `for` gives things to. */
   accounts: string[];
+  /** Each account with how long its session lasts (`ttl`) and the Traits that say a kept session is still signed in (`stillIn`). */
+  accountDetails: { name: string; ttlMs?: number; stillIn?: ManifestCheck[] }[];
+  /** The config's regression sets and which flows each leaves out; missing when the config has none. */
+  regression?: { sets: Record<string, { include?: string[]; exclude?: string[] }>; leftOut: Record<string, Record<string, string>> };
+  /** Every label: declared in the config (with its description and the flows it picks) or only carried by flows. */
+  labelList: { name: string; description?: string; flows?: string[]; declared: boolean; count: number }[];
   /** Every entry of the project's selector files (`_sel.ts`, `*.sel.ts`), file by file. */
   selectors: SelectorEntry[];
   skipped: ProjectScan["skipped"];
@@ -239,7 +247,8 @@ function heldBy(exportName: string, file: string): Pick<ManifestBlock, "group" |
 }
 
 /** Builds the manifest from a scan. */
-export function manifestFromScan(scan: ProjectScan, labels?: Labels, regression?: RegressionSet): Manifest {
+export function manifestFromScan(scan: ProjectScan, labels?: Labels, regression?: RegressionSet, extras: { labelSpecs?: LabelsConfig | undefined; regressions?: Record<string, RegressionSet> | undefined } = {}): Manifest {
+  const { labelSpecs, regressions } = extras;
   const checkpoints = new Set<string>();
   const maps = new Set<string>();
   forgetSources();
@@ -283,6 +292,7 @@ export function manifestFromScan(scan: ProjectScan, labels?: Labels, regression?
       meta?: import("../engine/flow/map-options.js").FlowMeta;
       resetSession?: boolean;
       demoPace?: unknown;
+      overlay?: Record<string, boolean> | undefined;
     };
     const source = spanOf(f.absFile, f.exportName);
     return {
@@ -306,6 +316,7 @@ export function manifestFromScan(scan: ProjectScan, labels?: Labels, regression?
       stepExpects: flow.blocks().map((s) => describeExpectations(s.block)),
       inputs: flowInputs(flow.blocks(), flow.memStub === true),
       ...givenGroupsOf(flow.blocks()),
+      ...refusedOf(flow.blocks()),
       ...(flow.blocks().some((s) => s.given) ? { given: flow.blocks().filter((s) => s.given).map((s) => s.name) } : {}),
       ...panesOf(flow.blocks()),
       settings: {
@@ -313,6 +324,7 @@ export function manifestFromScan(scan: ProjectScan, labels?: Labels, regression?
         ...(flow.expectedFailureReason ? { expectedFailure: flow.expectedFailureReason } : {}),
         ...(flow.resetSession ? { sessionReset: true as const } : {}),
         ...(flow.demoPace !== undefined ? { demoPace: flow.demoPace } : {}),
+        ...(flow.overlay ? { overlay: flow.overlay } : {}),
       },
     };
   });
@@ -352,6 +364,9 @@ export function manifestFromScan(scan: ProjectScan, labels?: Labels, regression?
     selectors: selectorFilesUnder(scan.projectDir, walkDir).flatMap((file) => selectorEntries(join(scan.projectDir, file), file)),
     states: declaredStates(),
     accounts: allAccounts().map((a) => a.name).sort(),
+    accountDetails: allAccounts().map((a) => ({ name: a.name, ...(a.ttlMs !== undefined ? { ttlMs: a.ttlMs } : {}), ...(a.stillIn?.length ? { stillIn: a.stillIn.map((t) => ({ name: t.name, ...(t.wants ? { wants: t.wants } : {}) })) } : {}) })).sort((x, y) => x.name.localeCompare(y.name)),
+    labelList: labelListOf(labelSpecs, flows),
+    ...(regressions ? { regression: { sets: Object.fromEntries(Object.entries(regressions).map(([n, s]) => [n, { ...(s.include ? { include: [...s.include] } : {}), ...(s.exclude ? { exclude: [...s.exclude] } : {}) }])), leftOut: leftOutBySet(regressions, flows) } } : {}),
     layouts: scan.layouts.map(({ layout, exportName, file }) => ({
       name: layout.name,
       id: `${file}#${exportName}`,
@@ -379,19 +394,19 @@ export function manifestFromScan(scan: ProjectScan, labels?: Labels, regression?
 /** Scans the project and returns its manifest. */
 export async function buildManifest(
   projectDir: string,
-  opts: ScanOptions & { baseUrl?: string | undefined; config?: Manifest["config"]; labels?: Labels | undefined; regression?: RegressionSet | undefined } = {},
+  opts: ScanOptions & { baseUrl?: string | undefined; baseUrlFrom?: string | undefined; env?: { mode: string; files: string[] } | undefined; config?: Manifest["config"]; labels?: Labels | undefined; labelSpecs?: LabelsConfig | undefined; regression?: RegressionSet | undefined; regressions?: Record<string, RegressionSet> | undefined } = {},
 ): Promise<Manifest> {
-  const { baseUrl, config, labels, regression, ...scanOpts } = opts;
+  const { baseUrl, baseUrlFrom, env, config, labels, labelSpecs, regression, regressions, ...scanOpts } = opts;
   const scan = await scanProject(projectDir, scanOpts);
   // Layouts cover the pages under their folders: loaded with the site map the scan gives, before the manifest reads them.
   const urls = pageUrls(scan.blocks);
   await loadLayouts(projectDir, siteTree(Object.keys(urls), urls, baseUrl));
   refreshLayoutRoutes(scan);
   await loadAccounts(projectDir);
-  const manifest = manifestFromScan(scan, labels, regression);
+  const manifest = manifestFromScan(scan, labels, regression, { labelSpecs, regressions });
   // The base url says which site a page's path is on.
   const tree = baseUrl ? siteTree(manifest.checkpoints, manifest.pageUrls, baseUrl) : manifest.siteTree;
-  return { ...manifest, siteTree: tree, ...(baseUrl ? { project: { ...manifest.project, baseUrl } } : {}), ...(config ? { config } : {}) };
+  return { ...manifest, siteTree: tree, ...(baseUrl || env ? { project: { ...manifest.project, ...(baseUrl ? { baseUrl } : {}), ...(baseUrlFrom ? { baseUrlFrom } : {}), ...(env ? { env } : {}) } } : {}), ...(config ? { config } : {}) };
 }
 
 
@@ -405,4 +420,28 @@ function givenGroupsOf(infos: readonly { block: SomeBlock; given?: true }[]): { 
 function leftOutField(set: RegressionSet | undefined, own: readonly string[]): { leftOut?: string } {
   const out = leftOutOf(set, own);
   return out ? { leftOut: out } : {};
+}
+
+/** The `.refused()` steps of a flow: which pages each opens and where the app is expected to land. */
+function refusedOf(infos: readonly { block: SomeBlock; given?: true; cleanup?: true }[]): { refused?: { step: number; pages: string[]; landing: string }[] } {
+  const found = infos.flatMap((info, step) => {
+    const pages = (info.block as { __waygraphRefused?: readonly string[] }).__waygraphRefused;
+    const landing = (info.block as { __waygraphTo?: readonly string[] }).__waygraphTo?.[0];
+    return pages && landing ? [{ step, pages: [...pages], landing }] : [];
+  });
+  return found.length ? { refused: found } : {};
+}
+
+/** Every label: the config's (with description and the flows it picks) first, then those only flows carry. */
+function labelListOf(specs: LabelsConfig | undefined, flows: readonly ManifestFlow[]): Manifest["labelList"] {
+  const declared = normalizeLabels(specs);
+  const described = labelDescriptions(specs);
+  const count = (name: string) => flows.filter((f) => f.labels.includes(name)).length;
+  const names = [...new Set([...Object.keys(declared), ...flows.flatMap((f) => f.labels)])];
+  return names.map((name) => ({ name, ...(described[name] ? { description: described[name] } : {}), ...(declared[name]?.length ? { flows: [...(declared[name] ?? [])] } : {}), declared: name in declared, count: count(name) }));
+}
+
+/** For each regression set, the flows it leaves out and why. */
+function leftOutBySet(sets: Record<string, RegressionSet>, flows: readonly ManifestFlow[]): Record<string, Record<string, string>> {
+  return Object.fromEntries(Object.entries(sets).map(([name, set]) => [name, Object.fromEntries(flows.flatMap((f) => { const why = leftOutOf(set, f.labels); return why ? [[f.exportName, why]] : []; }))]));
 }

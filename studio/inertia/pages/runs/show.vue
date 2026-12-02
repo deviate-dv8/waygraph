@@ -9,6 +9,7 @@ import PlayOptions from '~/components/play_options.vue'
 import { urlFor } from '~/client'
 import { ago, count, duration, hostOf, shortUrl } from '~/lib/format'
 import { runTitle } from '~/lib/runs'
+import { stepKind, stepRole } from '~/lib/kinds'
 import { usePlay } from '~/lib/play'
 import type { RunDetail, StepCall } from '#types/project'
 
@@ -73,8 +74,8 @@ watch(failedIndex, (index) => {
 const pipeline = computed(() =>
   props.run.stepsList.map((s, i) => ({
     name: s.block,
-    kind: s.kind,
-    description: s.cleanup ? 'cleanup' : `${s.from} → ${s.to ?? '?'}`,
+    kind: stepKind(s),
+    description: stepRole(s) ?? `${s.from} → ${s.to ?? '?'}`,
     ...(s.url ? { url: shortUrl(s.url, home.value) } : {}),
     expects: props.expects[i] ?? [],
     status: s.status,
@@ -288,7 +289,9 @@ watch(activeLine, async (n) => {
         <div class="flex items-start justify-between border-b border-(--island-line) p-4">
           <div>
             <p class="text-xs text-(--ink-soft) uppercase">
-              step {{ step.index + 1 }} · {{ step.kind }} · {{ duration(step.ms) }}
+              step {{ step.index + 1 }} · {{ stepKind(step)
+              }}<template v-if="stepRole(step)"> · {{ stepRole(step) }}</template> ·
+              {{ duration(step.ms) }}
             </p>
             <h2 class="font-hand text-2xl leading-tight break-words">{{ step.block }}</h2>
             <p class="text-xs text-(--ink-soft)">

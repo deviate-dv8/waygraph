@@ -284,6 +284,7 @@ function summarize(id: string, events: RunEvent[]): RunSummary {
     lastStep: starts.length ? String(starts[starts.length - 1]?.block) : null,
     failedAt: failed ? String(failed.block) : null,
     error: end && typeof end.error === 'string' ? end.error : failed ? String(failed.error) : null,
+    node: typeof start?.node === 'string' ? start.node : null,
     videos: events
       .filter((e) => e.type === 'run:artifact')
       .flatMap((e, index) => (e.kind === 'video' ? [index] : [])),
@@ -315,6 +316,7 @@ function foldSteps(events: RunEvent[]): RunStep[] {
         check: null,
         read: null,
         cleanup: e.cleanup === true,
+        given: e.given === true,
         parent: typeof e.parent === 'number' ? e.parent : null,
         pane: typeof e.pane === 'string' ? e.pane : null,
         diffs: [],

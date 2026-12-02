@@ -63,6 +63,8 @@ export type ManifestPage = {
   checkpoint?: string
   description: string
   opensBy?: 'url' | 'click' | 'folder'
+  /** How the app turns away an account it isn't given (`refused: [Trait…]`), in words (waygraph 0.18.4+). */
+  refused?: string[]
   /** The states (mem keys) the app must be in to reach it: its own and its shells' (waygraph 0.18.0+). */
   needs?: string[]
   from: string[]
@@ -138,6 +140,8 @@ export type ManifestFlow = {
   given?: string[]
   givenGroups?: string[]
   leftOut?: string
+  /** The steps that open a page on purpose to be refused (`.refused()`): the step, the pages it opens, where the app lands (waygraph 0.18.4+). */
+  refused?: { step: number; pages: string[]; landing: string }[]
   /** What it needs from whoever plays it: the keys no step or account gives, with the stub's value to start from (waygraph 0.18.0+). */
   inputs?: { key: string; example?: Json; filled: boolean }[]
   settings: Record<string, Json>
@@ -161,7 +165,14 @@ export type ManifestReadBlock = {
 /** What `waygraph manifest` prints: everything a project defines, without running it. */
 export type Manifest = {
   version: number
-  project: { name: string; dir: string; waygraph: string; baseUrl?: string }
+  project: {
+    name: string
+    dir: string
+    waygraph: string
+    baseUrl?: string
+    baseUrlFrom?: string
+    env?: { mode: string; files: string[] }
+  }
   /** The config file and what it resolves to (a function shows as a word); missing before waygraph 0.16.18. */
   config?: { file: string; values: Json }
   checkpoints: string[]
@@ -180,6 +191,21 @@ export type Manifest = {
   selectors?: SelectorEntry[]
   /** The project's accounts, by name; missing before waygraph 0.16.21. */
   accounts?: string[]
+  /** Each account's session life and the Traits that say a kept session is still signed in (waygraph 0.18.4+). */
+  accountDetails?: { name: string; ttlMs?: number; stillIn?: { name: string; wants?: string }[] }[]
+  /** The config's regression sets, and the flows each leaves out with why (waygraph 0.18.4+). */
+  regression?: {
+    sets: Record<string, { include?: string[]; exclude?: string[] }>
+    leftOut: Record<string, Record<string, string>>
+  }
+  /** Every label, declared in the config (description, the flows it picks) or only carried by flows (waygraph 0.18.4+). */
+  labelList?: {
+    name: string
+    description?: string
+    flows?: string[]
+    declared: boolean
+    count: number
+  }[]
   /** The project's layouts; missing before waygraph 0.16.21. */
   layouts?: ManifestLayout[]
   skipped: { file: string; error: string }[]
@@ -205,6 +231,8 @@ export type FlowRow = {
   file: string
   group: string
   labels: string[]
+  /** Why the default regression set leaves it out of the full run. */
+  leftOut?: string
   title?: string
   description?: string
   ticket?: string
@@ -231,6 +259,8 @@ export type RunSummary = {
   error: string | null
   /** Its videos, by their place among the run's artifacts (`runs.artifact` serves them). */
   videos: number[]
+  /** The environment node it ran against (`--nodes`), when it ran on one. */
+  node: string | null
 }
 
 /** One step of a run, its events folded together. */
@@ -280,6 +310,8 @@ export type RunStep = {
   check: { trait: string; wants?: string; saw?: string; when?: string; url?: string } | null
   read: Record<string, Json> | null
   cleanup: boolean
+  /** A precondition (`map({ given })`) played before the flow's first step. */
+  given: boolean
   /** The step inside a composed Block (a fast-forward) this one is part of. */
   parent: number | null
   /** Its screenshot's file name in the run's folder, when its Block took one (`screenshot: true`). */
@@ -419,4 +451,27 @@ export type CommandJob = {
   /** Ended by Stop: its exit code doesn't say how it went. */
   stopped: boolean
   output: string[]
+}
+
+/** What the Project page's overview shows: the project as `waygraph info` counts it, its labels, regression sets and accounts. */
+export type ProjectOverview = {
+  baseUrl: string | null
+  baseUrlFrom: string | null
+  env: { mode: string; files: string[] } | null
+  counts: { label: string; value: number }[]
+  labels: {
+    name: string
+    description?: string
+    flows?: string[]
+    declared: boolean
+    count: number
+  }[]
+  /** Each regression set, with the flows it leaves out and why. */
+  regression: {
+    name: string
+    include: string[]
+    exclude: string[]
+    leftOut: { flow: string; why: string }[]
+  }[]
+  accounts: { name: string; ttl: string | null; stillIn: string[] }[]
 }

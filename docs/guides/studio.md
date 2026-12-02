@@ -135,10 +135,15 @@ The map, and every page, follow your system's light or dark theme.
 ## Flows
 
 A flow's page has a side panel with two tabs: **Meta** (title, description, labels, ticket, owner, where its video goes, its
-settings, panes, the preconditions it is given, the keys it needs, and the labels the config's [`regression.exclude`](./testing#regression-what-the-full-run-leaves-out) leaves out of the full run) and **Code** (the flow's source, with the line of the step you picked in the pipeline
+settings, panes, the preconditions it is given, the keys it needs, the flow's overlay setting, and why the [regression](./testing#regression-which-flows-the-full-run-plays) set leaves it out of the full run) and **Code** (the flow's source, with the line of the step you picked in the pipeline
 marked). A flow that needs values (credentials, a record's name) has a **Data it is played with** form above the Run button: one
 JSON box per key, starting from the key's stub, kept in this browser and sent as `--data`. It is sent in the environment, not on the
 command line, so a password never shows in the run's command.
+
+Each kind of step is drawn as what it is: a **precondition** (`given`, played before step 1, with its **undo** after the flow) and
+a **refused** step (`.refused()`: it opens a page on purpose to be turned away; the flow's Meta says which page and where the app
+lands) have their own icon and colour on the canvas and in a run. A page's panel shows **refused:** with the Traits that say how the
+app turns away an account that isn't given it. A flow the full run leaves out wears a **left out** badge in the flows list.
 
 Every flow by its folder, failing first, with its steps, expectations and newest run; filter by failing, passing or not
 run, or find one by a step.
@@ -164,6 +169,8 @@ arrows read in order across them; a compared run (`--compare`) marks each step w
   **Stop**, which ends the flow and its browser. One flow plays at a time.
 
 ## Runs
+
+A run that ran against an environment node (`--nodes`) shows the node in its own column.
 
 When a run is of one flow, its page shows **Flow code** in a panel on the right (drag it by its header, minimize it with the minus; it stays where you left it): the lines already played are tinted green or red by how
 the step went and the playing one is marked; the box follows the run top to bottom as it plays (untick *follow the run* to stay put,
@@ -215,7 +222,11 @@ tool. A flow made only of API Blocks plays in `waygraph demo` like any other, ea
 The project's waygraph commands as buttons, run with its own waygraph from its folder, one at a time, with their
 output: check, validate, typecheck, map, graph, list, nav, manifest, test, test --flows, upgrade, install. The ones
 that change files (`upgrade --skills`, the codemods) ask first; **Stop** ends one and what it started. Below, its
-[config](../reference/config): what it resolves to (after `.env`), or the file as written.
+[config](../reference/config): what it resolves to (after `.env`), or the file as written. Above the commands, an **overview** says
+what `waygraph info` does: the base URL (and where it came from), the environment and its `.env` files, the counts (flows, pages,
+Blocks by kind, accounts, selectors), every **label** with its description and how many flows carry it (and a warning for one
+no flow carries), each **regression set** with the flows it leaves out and why, and each **account** with how long its session is
+kept (`ttl`) and its `stillIn` Traits. A selector written with `sel.*` shows its words under the string (`button "Login"`).
 
 ![The Project page: commands by group, and the config](/studio/project.jpg)
 

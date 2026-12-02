@@ -1,5 +1,6 @@
 // Run events: what happened, step by step, during a run. Core emits them; subscribers (the run log, the demo overlay,
 // reports, Waygraph Studio) listen. Emitting never throws into the run.
+import { envString } from "../env.js";
 import { stepMessageOf } from "./act-error.js";
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { BlockKind } from "../block/kind.js";
@@ -8,7 +9,7 @@ import type { Page } from "@playwright/test";
 import type { FlowMeta } from "../flow/map-options.js";
 
 export type RunEvent =
-  | { type: "run:start"; runId: string; at: number; label?: string }
+  | { type: "run:start"; runId: string; at: number; label?: string; node?: string }
   /** The mem a segment of the run was seeded with (`--data`, mem stubs): what `--replay <runId>` sets again. */
   | { type: "run:mem"; runId: string; at: number; segment: number; flow: string; values: Record<string, unknown>; meta?: FlowMeta }
   | { type: "step:start"; runId: string; at: number; index: number; block: string; kind: BlockKind; from: string; parent?: number; cleanup?: true; given?: true; pane?: string }
@@ -115,11 +116,17 @@ const scope = new AsyncLocalStorage<OpenRun>();
  * Runs `body` as a run: opens one (`run:start` ... `run:end`), or joins the run its caller is already in (a flow nested in
  * another, a runner driving a chain step by step). `resultOf` names the outcome for `run:end`.
  */
+/** The environment node this process runs against (`WAYGRAPH_NODE`), for `run:start`. */
+const nodeOf = (): { node?: string } => {
+  const node = envString("WAYGRAPH_NODE");
+  return node ? { node } : {};
+};
+
 export async function inRun<T>(label: string | undefined, body: () => Promise<T>, resultOf?: (value: T) => string | undefined): Promise<T> {
   if (scope.getStore()) return body();
   const at = Date.now();
   const run: OpenRun = { runId: `${new Date(at).toISOString().replace(/[:.]/g, "-")}-${crypto.randomUUID().slice(0, 8)}`, startedAt: at, index: 0, open: [], latest: 0 };
-  emit({ type: "run:start", runId: run.runId, at, ...(label ? { label } : {}) });
+  emit({ type: "run:start", runId: run.runId, at, ...(label ? { label } : {}), ...nodeOf() });
   const end = (outcome: { result?: string | undefined; error?: unknown }): void => {
     const done = Date.now();
     emit({

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { selectorWords } from '#types/selector_words'
 import { computed, ref } from 'vue'
 import WorkspaceLayout from '~/layouts/workspace.vue'
 import ShapeTree from '~/components/map/shape_tree.vue'
@@ -339,6 +340,9 @@ const short = (value: Json) => {
                 :class="sel.literal ? 'text-(--code-str)' : 'text-(--ink-soft)'"
                 >{{ sel.selector }}</code
               >
+              <p v-if="selectorWords(sel.selector)" class="text-[11px] text-(--ink-soft)">
+                {{ selectorWords(sel.selector) }}
+              </p>
             </div>
             <div class="flex max-w-[45%] flex-wrap justify-end gap-1">
               <UBadge

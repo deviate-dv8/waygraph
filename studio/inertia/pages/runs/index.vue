@@ -31,6 +31,15 @@ const columns: TableColumn<RunSummary>[] = [
         () => runTitle(row.original)
       ),
   },
+  ...(props.runs.some((r) => r.node)
+    ? [
+        {
+          accessorKey: 'node',
+          header: 'Node',
+          cell: ({ row }: { row: { original: RunSummary } }) => row.original.node ?? '',
+        },
+      ]
+    : []),
   { accessorKey: 'startedAt', header: 'When', cell: ({ row }) => ago(row.original.startedAt) },
   { accessorKey: 'ms', header: 'Took', cell: ({ row }) => duration(row.original.ms) },
   { accessorKey: 'steps', header: 'Steps' },

@@ -16,6 +16,7 @@ const step = (block: string, status: RunStep['status'], ms: number): RunStep =>
     check: null,
     read: null,
     cleanup: false,
+    given: false,
     parent: null,
     screenshot: null,
     pane: null,

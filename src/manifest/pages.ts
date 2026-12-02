@@ -3,7 +3,7 @@
 import { layoutState } from "../engine/block/kinds/layout.js";
 import type { ProjectScan, ScannedPage } from "./project.js";
 import { describeSets, needsOf } from "../engine/mem/state.js";
-import { givenTo } from "../engine/block/access.js";
+import { givenTo, refusalOf } from "../engine/block/access.js";
 import { spanOf, type SourceSpan } from "./selectors.js";
 
 /** One named thing a page holds: a move, an expectation or a link. */
@@ -42,6 +42,8 @@ export interface ManifestPage {
   /** The iframe it lives in, when it does. */
   frame?: string;
   for?: string[];
+  /** How the app turns away an account it isn't given (`refused: [Trait…]`), in words. */
+  refused?: string[];
   /** The states (mem keys) the app must be in to reach it: its own `needs` and those of the shells over it. */
   needs?: string[];
   /** The Read Block that reads it (its `read`). */
@@ -123,6 +125,7 @@ function pageOf(scanned: ScannedPage, shells: ScannedPage[]): ManifestPage {
     query: [...(b.__waygraphQuery ?? [])],
     ...(b.__waygraphFrame ? { frame: b.__waygraphFrame } : {}),
     ...(given ? { for: [...given] } : {}),
+    ...(refusalOf(scanned.block)?.length ? { refused: (refusalOf(scanned.block) ?? []).map((t) => t.wants ?? t.name) } : {}),
     ...(needsOf(scanned.block).length ? { needs: needsOf(scanned.block) } : {}),
     ...(b.__waygraphReadBlock ? { read: b.__waygraphReadBlock.name } : {}),
     do: group(b.do),

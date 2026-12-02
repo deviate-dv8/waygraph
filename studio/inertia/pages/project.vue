@@ -5,11 +5,13 @@ import { useIntervalFn } from '@vueuse/core'
 import WorkspaceLayout from '~/layouts/workspace.vue'
 import { urlFor } from '~/client'
 import { duration } from '~/lib/format'
-import type { CommandJob, CommandSpec, Json } from '#types/project'
+import ProjectOverviewCard from '~/components/project_overview.vue'
+import type { CommandJob, CommandSpec, Json, ProjectOverview } from '#types/project'
 
 /** The project: its waygraph config (as written, and what waygraph resolves it to), and a button for each command. */
 const props = defineProps<{
   project: { name: string; dir: string; waygraph: string }
+  overview: ProjectOverview
   config: { file: string; values: Json; source: string | null } | null
   commands: (CommandSpec & { name: string })[]
   job: CommandJob | null
@@ -53,6 +55,8 @@ const configView = ref<'resolved' | 'file'>('resolved')
   <WorkspaceLayout :project="props.project" scroll>
     <h1 class="font-hand text-4xl">Project</h1>
     <p class="mb-6 font-mono text-sm text-(--ink-soft)">{{ props.project.dir }}</p>
+
+    <ProjectOverviewCard :overview="props.overview" />
 
     <section class="mb-8">
       <h2 class="mb-1 flex items-center gap-1.5 text-lg font-semibold">

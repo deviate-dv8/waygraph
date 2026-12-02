@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { selectorWords } from '#types/selector_words'
 import { computed, ref } from 'vue'
 import { useStorage } from '@vueuse/core'
 import type { PageSummary } from '~/lib/project_graph'
@@ -287,6 +288,15 @@ const where = (b: ManifestBlock, list: BlockList) =>
             title="Who can open it (its Page Block's for)"
           />
           <UBadge
+            v-if="props.object?.refused?.length"
+            :label="`refused: ${props.object.refused.join(' · ')}`"
+            icon="i-lucide-shield-x"
+            color="warning"
+            variant="outline"
+            size="sm"
+            title="How the app turns away an account that isn't given this page (its refused Traits, asserted by the access tests)"
+          />
+          <UBadge
             v-for="n in needs"
             :key="n.key + n.want"
             :label="`needs ${n.want === true ? n.name : `${n.name} = ${n.want}`}`"
@@ -508,6 +518,9 @@ const where = (b: ManifestBlock, list: BlockList) =>
                 :class="s.literal ? 'text-(--code-str)' : 'text-(--ink-soft)'"
                 >{{ s.selector }}</code
               >
+              <p v-if="selectorWords(s.selector)" class="text-[11px] text-(--ink-soft)">
+                {{ selectorWords(s.selector) }}
+              </p>
             </li>
           </ul>
 

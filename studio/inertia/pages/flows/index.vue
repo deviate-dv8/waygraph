@@ -125,6 +125,15 @@ const groups = computed(() => {
               </p>
             </div>
             <UBadge
+              v-if="f.leftOut"
+              label="left out"
+              icon="i-lucide-circle-slash"
+              color="warning"
+              variant="subtle"
+              size="sm"
+              :title="`Not in the full run: ${f.leftOut}. Run it with --label or --all`"
+            />
+            <UBadge
               v-for="l in f.labels"
               :key="l"
               :label="l"

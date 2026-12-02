@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { selectorWords } from '#types/selector_words'
 import { computed, ref } from 'vue'
 import CodeLines from '~/components/code_lines.vue'
 import { urlFor } from '~/client'
@@ -191,6 +192,9 @@ const tab = ref('checks')
             :class="s.literal ? 'text-(--code-str)' : 'text-(--ink-soft)'"
             >{{ s.selector }}</code
           >
+          <p v-if="selectorWords(s.selector)" class="text-[11px] text-(--ink-soft)">
+            {{ selectorWords(s.selector) }}
+          </p>
         </li>
       </ul>
     </div>

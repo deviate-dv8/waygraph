@@ -23,6 +23,7 @@ export default class FlowsController {
         file: f.file,
         group: f.useCase.path.length ? f.useCase.path.join(' / ') : 'flows',
         labels: f.labels ?? [],
+        ...(f.leftOut ? { leftOut: f.leftOut } : {}),
         ...(f.title ? { title: f.title } : {}),
         ...(f.description ? { description: f.description } : {}),
         ...(f.ticket ? { ticket: f.ticket } : {}),

@@ -66,9 +66,13 @@ const pipeline = computed(() =>
     pane: props.flow.stepPanes?.[i] ?? null,
     name: s.name,
     // A Block written in a page is its page's move, expectation or link.
-    kind: s.block?.group
-      ? { do: 'move', expects: 'expect', links: 'link' }[s.block.group]
-      : (s.block?.kind ?? 'step'),
+    kind: props.flow.given?.includes(s.name)
+      ? 'given'
+      : props.flow.refused?.some((r) => r.step === i)
+        ? 'refused'
+        : s.block?.group
+          ? { do: 'move', expects: 'expect', links: 'link' }[s.block.group]
+          : (s.block?.kind ?? 'step'),
     description: s.block?.description ?? '',
     ...(s.block?.url ? { url: s.block.url } : {}),
     expects: s.expects,
