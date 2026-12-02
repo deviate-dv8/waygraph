@@ -13,17 +13,19 @@ import { loadWaygraphConfig } from "../../runtime/waygraph-config.js";
 // `list`
 // ---------------------------------------------------------------------------
 
-/** Every flow, with its labels (the config's); `label` keeps only the flows with it. */
-async function listCommand(projectDir: string, label: string | undefined): Promise<void> {
+/** One flow: where it is, its export name, its labels (its own and the config's) and its title. */
+export interface FlowRow {
+  rel: string;
+  name: string;
+  its: string[];
+  title?: string;
+}
+
+/** Every flow of the project in file order, with its labels (the flow's own, then the config's). */
+export async function flowRows(projectDir: string): Promise<FlowRow[]> {
   const files = walkDir(projectDir, /\.flow\.ts$/);
-  if (files.length === 0) {
-    console.log(`waygraph: no flows found under ${projectDir}`);
-    return;
-  }
-  const config = await loadWaygraphConfig(projectDir);
-  const labels = normalizeLabels(config?.labels);
-  const set = chooseSet(config?.regression);
-  const rows: { rel: string; name: string; its: string[]; title?: string }[] = [];
+  const labels = normalizeLabels((await loadWaygraphConfig(projectDir))?.labels);
+  const rows: FlowRow[] = [];
   for (const file of files) {
     const rel = relative(projectDir, file);
     let mod: Record<string, unknown>;
@@ -40,6 +42,28 @@ async function listCommand(projectDir: string, label: string | undefined): Promi
       rows.push({ rel, name, its: flowLabels(meta?.labels, labels, rel, name), ...(meta?.title ? { title: meta.title } : {}) });
     }
   }
+  return rows;
+}
+
+/** The flows carrying any of `wanted` (a comma list), in file order; throws naming the labels there are when one matches none. */
+export async function flowsWithLabels(projectDir: string, wanted: string): Promise<FlowRow[]> {
+  const rows = await flowRows(projectDir);
+  const asked = wanted.split(",").map((l) => l.trim()).filter(Boolean);
+  const known = [...new Set(rows.flatMap((r) => r.its))].sort();
+  const unknown = asked.filter((l) => !known.includes(l));
+  if (!asked.length || unknown.length) throw new Error(`${unknown.length ? `${unknown.join(", ")} isn't a label` : "--label needs a label"}; the labels: ${known.join(", ") || "none"}`);
+  return rows.filter((r) => r.its.some((l) => asked.includes(l)));
+}
+
+/** Every flow, with its labels (the config's); `label` keeps only the flows with it. */
+async function listCommand(projectDir: string, label: string | undefined): Promise<void> {
+  if (walkDir(projectDir, /\.flow\.ts$/).length === 0) {
+    console.log(`waygraph: no flows found under ${projectDir}`);
+    return;
+  }
+  const config = await loadWaygraphConfig(projectDir);
+  const set = chooseSet(config?.regression);
+  const rows = await flowRows(projectDir);
   const known = [...new Set(rows.flatMap((r) => r.its))].sort();
   if (label && !known.includes(label)) {
     console.error(`waygraph list: ${label} isn't a label; the labels: ${known.join(", ") || "none"}`);

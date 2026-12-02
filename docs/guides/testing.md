@@ -56,9 +56,15 @@ labels: ["smoke", "empty-db", { name: "auth", flows: ["src/flows/auth/**", "logo
 ```
 
 ```sh
-npx waygraph test --flows --label auth   # the auth flows
+npx waygraph run --label auth            # the auth flows, one after another, each as its own run (and its own video)
+npx waygraph demo --label showcase       # the demo of each, in order
+npx waygraph test --flows --label auth   # the auth flows as tests, in parallel
 npx waygraph list --label auth           # which ones they are
 ```
+
+`run --label` and `demo --label` play the flows with the label in file order, each in its own browser, so each records its own video
+(`--video`, at its `map({ video })` key); a flow that fails doesn't stop the rest, and the exit code says if any did. A label picks
+its flows whatever the [regression](#regression-which-flows-the-full-run-plays) set leaves out.
 
 Each flow's test is tagged with its labels (`@auth`), so Playwright's UI mode and its reports filter by them too, and
 the manifest and Waygraph Studio's Flows page show them. `waygraph check` warns about a label that covers no flow.

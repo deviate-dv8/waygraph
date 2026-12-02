@@ -2,12 +2,14 @@ import { useProjectBaseUrl } from "../../runtime/waygraph-config.js";
 import { applyDemoDefaults, applyRunFlags, parseRunFlags, resolveProjectDir, resolveSpec } from "../flags.js";
 import { runChain } from "../run-chain.js";
 import { projectDirOf } from "../util.js";
+import { flowsWithLabels } from "./list.js";
 import { envFlag, envString, setEnv } from "../../engine/env.js";
 
 export async function runCase(args: string[]): Promise<void> {
       const flags = parseRunFlags(args.slice(1), "run");
       applyRunFlags(flags);
       const spec = resolveSpec(flags);
+      if (flags.label !== undefined) return runLabelled("run", flags.label, flags.blocks, flags.positionals[0]);
       if (!spec) {
         console.error(
           "waygraph run: missing flow/spec — e.g.\n" +
@@ -28,6 +30,7 @@ export async function demoCase(args: string[]): Promise<void> {
       const flags = parseRunFlags(args.slice(1), "demo");
       applyRunFlags(flags, { allowAutoPlayVideo: true, allowDemoUi: true });
       const spec = resolveSpec(flags);
+      if (flags.label !== undefined) return runLabelled("demo", flags.label, flags.blocks, flags.positionals[0]);
       if (!spec) {
         console.error(
           "waygraph demo: missing flow/spec — e.g.\n" +
@@ -52,4 +55,40 @@ export async function demoCase(args: string[]): Promise<void> {
       );
       await runChain(proj, spec);
       return;
+}
+
+/**
+ * `waygraph run|demo --label a,b`: every flow carrying one of the labels, one after another, each as its own run (its own browser,
+ * its own video at its `map({ video })` key). A flow that fails doesn't stop the rest; the exit code is non-zero when any did.
+ * The project is the folder given (default: here); a spec (--blocks) next to --label is a mistake.
+ */
+async function runLabelled(command: "run" | "demo", label: string, spec: string | undefined, dir: string | undefined): Promise<void> {
+  if (spec) {
+    console.error(`waygraph ${command}: --label picks the flows; drop --blocks "${spec}" (or drop --label)`);
+    process.exit(1);
+  }
+  const proj = projectDirOf(command, dir);
+  let flows: Awaited<ReturnType<typeof flowsWithLabels>>;
+  try {
+    flows = await flowsWithLabels(proj, label);
+  } catch (err) {
+    console.error(`waygraph ${command}: ${err instanceof Error ? err.message : String(err)}`);
+    process.exit(1);
+  }
+  if (flows.length === 0) {
+    console.error(`waygraph ${command}: no flow carries ${label}`);
+    process.exit(1);
+  }
+  if (command === "demo") await applyDemoDefaults(proj);
+  await useProjectBaseUrl(proj);
+  if (command === "demo" && envString("WAYGRAPH_STEP") === undefined) setEnv("WAYGRAPH_STEP", "1");
+  const failed: string[] = [];
+  for (const [i, flow] of flows.entries()) {
+    console.error(`waygraph ${command}: [${i + 1}/${flows.length}] ${flow.name} (${flow.rel})`);
+    process.exitCode = 0;
+    await runChain(proj, flow.name);
+    if (process.exitCode) failed.push(flow.name);
+  }
+  console.error(`waygraph ${command}: ${flows.length - failed.length} of ${flows.length} flows with ${label} passed${failed.length ? `; failed: ${failed.join(", ")}` : ""}`);
+  process.exitCode = failed.length ? 1 : 0;
 }

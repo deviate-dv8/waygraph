@@ -55,3 +55,14 @@ test("waygraph list marks the flows the full run leaves out", async () => {
   expect(stdout).toContain("dbFlow  [smoke, empty-db]  (left out of the full run: empty-db)");
   expect(stdout).not.toContain("okFlow  [smoke]  (left out");
 });
+
+test("waygraph run --label plays every flow with the label, one run each, whatever the regression set leaves out", async () => {
+  const run = (args: string[]) => exec(process.execPath, [CLI, "run", ...args], { cwd: project, env: { ...env, WAYGRAPH_HEADED: "0", WAYGRAPH_RUN_LOG: "0" } });
+  const { stderr } = await run(["--label", "smoke"]);
+  expect(stderr).toContain("[1/2] dbFlow");
+  expect(stderr).toContain("[2/2] okFlow");
+  expect(stderr).toContain("2 of 2 flows with smoke passed");
+  expect(stderr).not.toContain("plainFlow");
+  await expect(run(["--label", "nope"])).rejects.toMatchObject({ stderr: expect.stringContaining("nope isn't a label") });
+  await expect(run(["--label", "smoke", "--blocks", "okFlow"])).rejects.toMatchObject({ stderr: expect.stringContaining("--label picks the flows") });
+});

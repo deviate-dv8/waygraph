@@ -51,6 +51,8 @@ interface RunFlags {
   sharedSession?: boolean;
   /** Flow/chain spec from --blocks <spec>. */
   blocks?: string;
+  /** Run or demo every flow with one of these labels (--label a,b). */
+  label?: string;
   /** auto path-find: --blocks <fromCheckpoint> <toCheckpoint>. */
   blocksFromTo?: [string, string];
   cli?: boolean;
@@ -103,6 +105,7 @@ type HelpFor = "demo" | "run" | "session";
 export const RUN_OPTIONS = {
   "blocks": { type: "string", value: "<flow|file|spec>", help: "Flow export, .flow.ts path or \"a then b\" chain; auto: <From> <To> Checkpoints", for: ["demo", "run"] },
   "data": { type: "string", value: "'{...}'", help: "Mem seed JSON, keys by name (or inline flow({...})); a session also takes it on send / reach", for: ["demo", "run", "session"] },
+  "label": { type: "string", value: "a,b", help: "Every flow with one of these labels, one after another, each in its own browser (and its own video): no spec needed; a failed flow doesn't stop the rest", for: ["demo", "run"] },
   "mem-stub": { type: "boolean", help: "Fill any requires key --data didn't cover from registerMemStub's registry", for: ["demo", "run"] },
   "no-expect": { type: "boolean", help: "Skip every expectation (expect: [...]): each step's verify only", for: ["demo", "run"] },
   "input": { type: "string", value: "<json|@file>", help: "The flow's input (map({ input })): JSON or @file.json; an array plays the flow once per item", for: ["demo", "run"] },
@@ -188,6 +191,7 @@ export function parseRunFlags(argv: string[], command: string): RunFlags {
     out.blocksFromTo = [v.blocks, after.value];
     positionals.splice(positionals.indexOf(after.value), 1);
   } else if (v.blocks !== undefined) out.blocks = v.blocks;
+  if (v.label !== undefined) out.label = v.label;
   if (v.step) out.step = true;
   if (v["no-step"]) out.step = false;
   if (v["auto-next"]) out.autoplay = true;
