@@ -145,6 +145,13 @@ a **refused** step (`.refused()`: it opens a page on purpose to be turned away; 
 lands) have their own icon and colour on the canvas and in a run. A page's panel shows **refused:** with the Traits that say how the
 app turns away an account that isn't given it. A flow the full run leaves out wears a **left out** badge in the flows list.
 
+**Run a batch.** Each flow in the list has a checkbox; **Check the N shown** checks what the filters show (pick a label or search first to
+check just those), and a bar at the bottom says how many are checked, with the same switches as a single play (*Record video*, *Show the
+browser*) and **Run N** / **Demo N**. The checked flows play one after another, each as its own run, its own browser and, when recording,
+its own video at its `map({ video })` key; a flow that fails doesn't stop the rest, and flows that need data are filled from the mem
+stubs. A checklist on every page follows them (waiting, playing, passed, failed; click a flow for its run), with **Stop** while it goes;
+close it when it's done. It is the same thing as `waygraph run --label` from the terminal, over the flows you picked.
+
 Every flow by its folder, failing first, with its steps, expectations and newest run; filter by failing, passing or not
 run, or find one by a step.
 

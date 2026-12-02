@@ -344,6 +344,19 @@ export type Play = {
   output: string[]
 }
 
+/** A batch of flows played one after another from the Flows page's checklist: each is its own run (and its own video when recording). */
+export type Batch = {
+  mode: PlayMode
+  video: boolean
+  startedAt: number
+  /** Each flow with how it stands: waiting, playing (its run once it begins), or how it ended. */
+  items: {
+    flow: string
+    status: 'queued' | 'playing' | 'passed' | 'failed' | 'stopped'
+    runId: string | null
+  }[]
+}
+
 /** Playwright's UI mode over the project's flows: where it listens once it started, and what it printed. */
 export type PlaywrightUi = {
   url: string | null

@@ -7,6 +7,7 @@ import AppLogo from '~/components/app_logo.vue'
 import { urlFor } from '~/client'
 import { PREFETCH } from '~/lib/prefetch'
 import { usePlay } from '~/lib/play'
+import BatchChecklist from '~/components/batch_checklist.vue'
 import { appPages } from '~/lib/pages'
 import { useSettings } from '~/lib/settings'
 
@@ -34,10 +35,14 @@ const sections = computed(() =>
 )
 const fresh = computed(() => `${page.url.split('?')[0]}?fresh=1`)
 
-const { play, playing, stop } = usePlay()
+const { play, playing, batchActive, stop } = usePlay()
 // While a flow plays, read the page again every second: its run grows step by step.
 const polling = useIntervalFn(() => router.reload(), 1000, { immediate: false })
-watch(playing, (now) => (now ? polling.resume() : polling.pause()), { immediate: true })
+watch(
+  () => playing.value || batchActive.value,
+  (now) => (now ? polling.resume() : polling.pause()),
+  { immediate: true }
+)
 /** A play that ended without starting a run: what it printed says why. */
 const didNotStart = computed(
   () =>
@@ -175,6 +180,7 @@ watch(
           </div>
           <span v-else />
         </div>
+        <BatchChecklist />
       </main>
     </div>
   </UApp>

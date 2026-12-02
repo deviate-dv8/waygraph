@@ -2,7 +2,7 @@ import { spawn, type ChildProcess } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { readdir } from 'node:fs/promises'
 import { ProjectService, waygraphCommand } from '#services/project_service'
-import type { Play, PlayMode } from '#types/project'
+import type { Batch, Play, PlayMode } from '#types/project'
 
 /** What this app set for itself from its own `.env`: not the project's to see. */
 export const APP_ENV = [
@@ -27,11 +27,14 @@ type Job = Play & { child: ChildProcess; finding: NodeJS.Timeout | null }
  */
 export class PlayerService {
   private static job: Job | null = null
+  private static batch: Batch | null = null
 
   /** The play in progress, or the last one, without its process. */
   get current(): Play | null {
     const job = PlayerService.job
     if (!job) return null
+    const playing = PlayerService.batch?.items.find((i) => i.status === 'playing')
+    if (playing && job.runId) playing.runId = job.runId
     const { flow, mode, command, startedAt, runId, exitCode, output } = job
     return { flow, mode, command, startedAt, runId, exitCode, output: [...output] }
   }
@@ -54,6 +57,10 @@ export class PlayerService {
       headed?: boolean
       /** JSON keyed by mem key name: what the flow is played with (`--data`). */
       data?: string
+      /** Fill the keys no data covers from the mem stubs (`--mem-stub`): a batch has no form to fill. */
+      memStub?: boolean
+      /** Called once the process ended, with its exit code. */
+      afterExit?: (code: number) => void
     } = {}
   ): Play {
     if (PlayerService.job && PlayerService.job.exitCode === null) {
@@ -66,6 +73,7 @@ export class PlayerService {
     if (options.noExpect) args.push('--no-expect')
     if (options.replay) args.push('--replay', options.replay)
     if (options.video) args.push('--video')
+    if (options.memStub) args.push('--mem-stub')
     if (options.data) {
       try {
         JSON.parse(options.data)
@@ -126,6 +134,7 @@ export class PlayerService {
     }, 250)
     child.on('exit', (code, signal) => {
       job.exitCode = code ?? (signal ? 130 : 1)
+      options.afterExit?.(job.exitCode)
       // The log may be written just before the process ends: one last look, then stop looking.
       setTimeout(() => job.finding && clearInterval(job.finding), 500)
     })
@@ -136,8 +145,62 @@ export class PlayerService {
     return this.current as Play
   }
 
+  /** The batch in progress, or the last one. */
+  get batch(): Batch | null {
+    const batch = PlayerService.batch
+    return batch ? { ...batch, items: batch.items.map((i) => ({ ...i })) } : null
+  }
+
+  /**
+   * Plays the flows one after another (`waygraph <mode> <flow>` each, so each is its own run and its own video), starting the next
+   * as one ends; a flow that fails doesn't stop the rest. Flows needing data are filled from the mem stubs.
+   */
+  startBatch(
+    flows: string[],
+    mode: PlayMode,
+    options: { video?: boolean; headed?: boolean; autoNext?: boolean } = {}
+  ): Batch {
+    if (PlayerService.job && PlayerService.job.exitCode === null) {
+      throw new Error(`Still playing ${PlayerService.job.flow}: stop it first.`)
+    }
+    const batch: Batch = {
+      mode,
+      video: options.video === true,
+      startedAt: Date.now(),
+      items: flows.map((flow) => ({ flow, status: 'queued', runId: null })),
+    }
+    PlayerService.batch = batch
+    const playNext = () => {
+      const item = batch.items.find((i) => i.status === 'queued')
+      if (!item) return
+      item.status = 'playing'
+      try {
+        this.start(item.flow, mode, {
+          ...options,
+          memStub: true,
+          afterExit: (code) => {
+            item.runId = PlayerService.job?.runId ?? item.runId
+            if (item.status === 'playing') item.status = code === 0 ? 'passed' : 'failed'
+            setTimeout(playNext, 300)
+          },
+        })
+      } catch {
+        item.status = 'failed'
+        playNext()
+      }
+    }
+    playNext()
+    return this.batch as Batch
+  }
+
   /** Stops the play in progress, and everything it started. */
   stop(): void {
+    const batch = PlayerService.batch
+    if (batch) {
+      for (const item of batch.items) if (item.status === 'queued') item.status = 'stopped'
+      const playing = batch.items.find((i) => i.status === 'playing')
+      if (playing) playing.status = 'stopped'
+    }
     const job = PlayerService.job
     if (!job || job.exitCode !== null || !job.child.pid) return
     try {

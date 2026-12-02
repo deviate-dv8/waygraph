@@ -9,6 +9,7 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
     return {
       errors: ctx.inertia.always(this.getValidationErrors(ctx)),
       play: ctx.inertia.always(new PlayerService().current),
+      batch: ctx.inertia.always(new PlayerService().batch),
     }
   }
 

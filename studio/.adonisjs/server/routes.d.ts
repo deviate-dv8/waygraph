@@ -18,6 +18,7 @@ export type ScannedRoutes = {
     'screenshots.page': { paramsTuple: [ParamValue]; params: {'checkpoint': ParamValue} }
     'screenshots.step': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'file': ParamValue} }
     'plays.store': { paramsTuple?: []; params?: {} }
+    'plays.batch': { paramsTuple?: []; params?: {} }
     'plays.destroy': { paramsTuple?: []; params?: {} }
     'playwright.show': { paramsTuple?: []; params?: {} }
     'playwright.store': { paramsTuple?: []; params?: {} }
@@ -64,6 +65,7 @@ export type ScannedRoutes = {
   POST: {
     'api.send': { paramsTuple?: []; params?: {} }
     'plays.store': { paramsTuple?: []; params?: {} }
+    'plays.batch': { paramsTuple?: []; params?: {} }
     'playwright.store': { paramsTuple?: []; params?: {} }
     'project.commands.store': { paramsTuple?: []; params?: {} }
   }

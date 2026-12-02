@@ -30,9 +30,25 @@ export function usePlay() {
   const options = usePlayOptions()
   const play = computed(() => page.props.play ?? null)
   const playing = computed(() => play.value !== null && play.value.exitCode === null)
+  /** The checked flows being played one after another, or the last such batch. */
+  const batch = computed(() => page.props.batch ?? null)
+  const batchActive = computed(
+    () => batch.value?.items.some((i) => i.status === 'queued' || i.status === 'playing') ?? false
+  )
   return {
     play,
     playing,
+    batch,
+    batchActive,
+    /** Plays the checked flows one after another, each as its own run (and video, when recording). */
+    startBatch: (flows: string[], mode: PlayMode) =>
+      router.post(urlFor('plays.batch'), {
+        flows,
+        mode,
+        video: options.value.video,
+        headed: options.value.headed,
+        ...(mode === 'demo' ? { autoNext: settings.value.autoNext } : {}),
+      }),
     /** Whether this run is the one playing now. */
     isPlaying: (runId: string) => playing.value && play.value?.runId === runId,
     /** Plays a flow as the play options say; a demo auto-advances as the Settings page says. */

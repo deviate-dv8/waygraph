@@ -29,6 +29,7 @@ export interface ApiDefinition {
   }
   plays: {
     store: typeof routes['plays.store']
+    batch: typeof routes['plays.batch']
     destroy: typeof routes['plays.destroy']
   }
   playwright: {

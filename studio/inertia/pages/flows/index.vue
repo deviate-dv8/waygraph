@@ -2,6 +2,8 @@
 import { computed, ref } from 'vue'
 import WorkspaceLayout from '~/layouts/workspace.vue'
 import RunStatus from '~/components/run_status.vue'
+import PlayOptions from '~/components/play_options.vue'
+import { usePlay } from '~/lib/play'
 import { urlFor } from '~/client'
 import { PREFETCH } from '~/lib/prefetch'
 import { ago, count } from '~/lib/format'
@@ -14,6 +16,14 @@ const props = defineProps<{
 }>()
 
 const query = ref('')
+/** The flows checked to play as a batch, one after another. */
+const checked = ref(new Set<string>())
+const toggle = (name: string) => {
+  const next = new Set(checked.value)
+  if (!next.delete(name)) next.add(name)
+  checked.value = next
+}
+const { playing, batchActive, startBatch } = usePlay()
 /** The config's labels, by how many flows have each; picking one shows only its flows. */
 const label = ref<string | null>(null)
 const labelCounts = computed(() => {
@@ -79,6 +89,21 @@ const groups = computed(() => {
       />
     </div>
     <UTabs v-model="status" :items="filters" :content="false" size="sm" class="mb-3" />
+    <div class="mb-3 flex items-center gap-2 text-sm">
+      <UButton
+        :label="`Check the ${shown.length} shown`"
+        icon="i-lucide-list-checks"
+        size="xs"
+        color="neutral"
+        variant="soft"
+        :disabled="!shown.length"
+        @click="checked = new Set([...checked, ...shown.map((f) => f.name)])"
+      />
+      <span class="text-xs text-(--ink-soft)"
+        >Pick a label or search first to check just those; each checked flow plays as its own run,
+        one after another.</span
+      >
+    </div>
     <div v-if="labelCounts.length" class="mb-5 flex flex-wrap items-center gap-1.5">
       <UIcon name="i-lucide-tag" class="size-4 text-(--ink-soft)" />
       <UButton
@@ -105,11 +130,17 @@ const groups = computed(() => {
         />
       </h2>
       <ul class="island divide-y divide-(--island-line)">
-        <li v-for="f in g.flows" :key="f.id">
+        <li v-for="f in g.flows" :key="f.id" class="flex items-center">
+          <UCheckbox
+            :model-value="checked.has(f.name)"
+            class="pl-4"
+            :aria-label="`Check ${f.title ?? f.name}`"
+            @update:model-value="toggle(f.name)"
+          />
           <ULink
             :to="urlFor('flows.show', { name: f.name })"
             v-bind="PREFETCH"
-            class="flex items-center gap-3 px-4 py-2 hover:bg-(--island-line)"
+            class="flex min-w-0 flex-1 items-center gap-3 px-4 py-2 hover:bg-(--island-line)"
           >
             <div class="min-w-0 flex-1">
               <p class="truncate font-medium" :title="f.name">{{ f.title ?? f.name }}</p>
@@ -169,5 +200,36 @@ const groups = computed(() => {
       </ul>
     </section>
     <p v-if="!shown.length" class="text-(--ink-soft)">No flow matches.</p>
+
+    <div
+      v-if="checked.size"
+      class="island sticky bottom-3 z-20 mt-4 flex flex-wrap items-center gap-3 px-4 py-2"
+    >
+      <span class="text-sm font-semibold">{{ count(checked.size, 'flow') }} checked</span>
+      <UButton
+        label="Clear"
+        size="xs"
+        color="neutral"
+        variant="ghost"
+        @click="checked = new Set()"
+      />
+      <PlayOptions class="ml-auto" />
+      <UButton
+        :label="`Run ${checked.size}`"
+        icon="i-lucide-play"
+        size="sm"
+        :disabled="playing || batchActive"
+        @click="startBatch([...checked], 'run')"
+      />
+      <UButton
+        :label="`Demo ${checked.size}`"
+        icon="i-lucide-monitor-play"
+        size="sm"
+        color="neutral"
+        variant="outline"
+        :disabled="playing || batchActive"
+        @click="startBatch([...checked], 'demo')"
+      />
+    </div>
   </WorkspaceLayout>
 </template>

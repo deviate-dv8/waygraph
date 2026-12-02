@@ -15,3 +15,12 @@ export const playValidator = vine.create({
     .regex(/^[\w.-]+$/)
     .optional(),
 })
+
+/** Play a checked list of flows one after another: how, whether to record each, and whether the browser shows. */
+export const batchValidator = vine.create({
+  flows: vine.array(vine.string().trim().minLength(1)).minLength(1).maxLength(1000),
+  mode: vine.enum(['run', 'demo']),
+  video: vine.boolean().optional(),
+  headed: vine.boolean().optional(),
+  autoNext: vine.boolean().optional(),
+})

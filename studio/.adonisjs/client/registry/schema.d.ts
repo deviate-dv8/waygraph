@@ -190,6 +190,19 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/plays_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'plays.batch': {
+    methods: ["POST"]
+    pattern: '/plays/batch'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/play').batchValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/play').batchValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/plays_controller').default['storeBatch']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/plays_controller').default['storeBatch']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/plays_controller').default['storeBatch']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'plays.destroy': {
     methods: ["DELETE"]
     pattern: '/plays'

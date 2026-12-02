@@ -26,6 +26,7 @@ router
   .as('screenshots.page')
 router.get('/screenshots/runs/:id/:file', [controllers.Screenshots, 'step']).as('screenshots.step')
 router.post('/plays', [controllers.Plays, 'store']).as('plays.store')
+router.post('/plays/batch', [controllers.Plays, 'storeBatch']).as('plays.batch')
 router.delete('/plays', [controllers.Plays, 'destroy']).as('plays.destroy')
 router.get('/playwright', [controllers.Playwright, 'show']).as('playwright.show')
 router.post('/playwright', [controllers.Playwright, 'store']).as('playwright.store')

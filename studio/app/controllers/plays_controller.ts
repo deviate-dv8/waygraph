@@ -3,7 +3,7 @@ import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
 import { ProjectService } from '#services/project_service'
 import { PlayerService } from '#services/player_service'
-import { playValidator } from '#validators/play'
+import { batchValidator, playValidator } from '#validators/play'
 
 /** How long starting a play waits for its run to begin before going back to the page it came from. */
 const WAIT_FOR_RUN_MS = 8000
@@ -36,6 +36,24 @@ export default class PlaysController {
       if (play?.runId) return response.redirect().toRoute('runs.show', { id: play.runId })
       if (play?.exitCode !== null) break
       await sleep(200)
+    }
+    return response.redirect().back()
+  }
+
+  /** Starts the checked flows, one after another; the checklist on every page follows them. */
+  async storeBatch({ request, response, session }: HttpContext) {
+    const { flows, mode, video, headed, autoNext } = await request.validateUsing(batchValidator)
+    const manifest = await this.project.manifest()
+    const known = new Set(manifest.flows.map((f) => f.exportName))
+    const wanted = flows.filter((f) => known.has(f))
+    if (!wanted.length) {
+      session.flash('error', 'None of the checked flows exists any more.')
+      return response.redirect().back()
+    }
+    try {
+      this.player.startBatch(wanted, mode, { video, headed, autoNext })
+    } catch (error) {
+      session.flash('error', (error as Error).message)
     }
     return response.redirect().back()
   }

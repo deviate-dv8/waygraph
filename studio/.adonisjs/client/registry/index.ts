@@ -92,6 +92,12 @@ const routes = {
     tokens: [[0,"plays"]],
     types: placeholder as Registry['plays.store']['types'],
   },
+  'plays.batch': {
+    methods: ["POST"],
+    pattern: '/plays/batch',
+    tokens: [[0,"plays"],[0,"batch"]],
+    types: placeholder as Registry['plays.batch']['types'],
+  },
   'plays.destroy': {
     methods: ["DELETE"],
     pattern: '/plays',
