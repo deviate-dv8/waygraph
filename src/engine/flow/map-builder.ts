@@ -448,33 +448,18 @@ export class MapBuilder<
   }
 
   // The chain is the flow: each Flow member is the built flow's.
-  get resetSession(): boolean {
-    return this.finished().resetSession;
-  }
-  get config(): Flow<Out>["config"] {
-    return this.finished().config;
-  }
-  get expectedFailureReason(): string | undefined {
-    return this.finished().expectedFailureReason;
-  }
+  get resetSession(): boolean { return this.finished().resetSession; }
+  get config(): Flow<Out>["config"] { return this.finished().config; }
+  get expectedFailureReason(): string | undefined { return this.finished().expectedFailureReason; }
   get demoPace(): Flow<Out>["demoPace"] { return this.finished().demoPace; }
   get overlay(): Flow<Out>["overlay"] { return this.finished().overlay; }
+  get baseUrl(): Flow<Out>["baseUrl"] { return this.finished().baseUrl; }
   get meta(): Flow<Out>["meta"] { return this.finished().meta; }
-  get highlightStyle(): Flow<Out>["highlightStyle"] {
-    return this.finished().highlightStyle;
-  }
-  get memStub(): boolean | undefined {
-    return this.finished().memStub;
-  }
-  get input(): Flow<Out>["input"] {
-    return this.finished().input;
-  }
-  get device(): Flow<Out>["device"] {
-    return this.finished().device;
-  }
-  get exclusive(): boolean | undefined {
-    return this.finished().exclusive;
-  }
+  get highlightStyle(): Flow<Out>["highlightStyle"] { return this.finished().highlightStyle; }
+  get memStub(): boolean | undefined { return this.finished().memStub; }
+  get input(): Flow<Out>["input"] { return this.finished().input; }
+  get device(): Flow<Out>["device"] { return this.finished().device; }
+  get exclusive(): boolean | undefined { return this.finished().exclusive; }
   run(context: BrowserContext, mem: MemPage): Promise<Out>;
   run(context: BrowserContext, mem: MemPage, options: RunGraphOptions & { closeOnFinish: false }): Promise<{ result: Out; page: Page }>;
   run(context: BrowserContext, mem: MemPage, options?: RunGraphOptions): Promise<Out>;

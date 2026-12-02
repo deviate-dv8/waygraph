@@ -10,11 +10,11 @@ const CLI = join(import.meta.dirname, "..", "..", "bin", "waygraph");
 const fixtures = join(import.meta.dirname, "..", "fixtures");
 const { CHROME_PATH: _c, CHROMIUM_PATH: _cc, ...env } = process.env;
 
-const manifestOf = async (project: string) =>
-  JSON.parse((await exec(process.execPath, [CLI, "manifest", join(fixtures, project)], { env, maxBuffer: 20_000_000 })).stdout) as {
-    project: { baseUrlFrom?: string; env?: { mode: string; files: string[] } };
+const manifestOf = async (project: string, extra: Record<string, string> = {}) =>
+  JSON.parse((await exec(process.execPath, [CLI, "manifest", join(fixtures, project)], { env: { ...env, ...extra }, maxBuffer: 20_000_000 })).stdout) as {
+    project: { baseUrl?: string; baseUrls?: string[]; baseUrlFrom?: string; env?: { mode: string; files: string[] } };
     pages: { name: string; refused?: string[]; for?: string[] }[];
-    flows: { exportName: string; labels: string[]; leftOut?: string; refused?: { step: number; pages: string[]; landing: string }[]; settings: { overlay?: unknown } }[];
+    flows: { exportName: string; baseUrl?: string; exclusive?: boolean; labels: string[]; leftOut?: string; refused?: { step: number; pages: string[]; landing: string }[]; settings: { overlay?: unknown } }[];
     accountDetails: { name: string; ttlMs?: number; stillIn?: { name: string; wants?: string }[] }[];
     labelList: { name: string; declared: boolean; count: number; description?: string }[];
     regression?: { sets: Record<string, { include?: string[]; exclude?: string[] }>; leftOut: Record<string, Record<string, string>> };
@@ -40,4 +40,12 @@ test("the manifest has the labels (declared or only carried), the regression set
   expect(m.regression?.leftOut["default"]).toEqual({ dbFlow: "empty-db" });
   expect(m.regression?.leftOut["smoke-only"]).toEqual({ dbFlow: "empty-db", plainFlow: "not in smoke" });
   expect(m.project.env?.mode).toBeTruthy();
+});
+
+test("the manifest names the environments of a baseUrl list and a flow's pin", async () => {
+  const m = await manifestOf("pool", { POOL_URLS: "http://a.test,http://b.test", POOL_PIN: "http://b.test", POOL_EXCLUSIVE: "1" });
+  expect(m.project.baseUrl).toBe("http://a.test");
+  expect(m.project.baseUrls).toEqual(["http://a.test", "http://b.test"]);
+  expect(m.flows.find((f) => f.exportName === "cleanFlow")).toMatchObject({ baseUrl: "http://b.test", exclusive: true });
+  expect(m.flows.find((f) => f.exportName === "aFlow")?.baseUrl).toBeUndefined();
 });

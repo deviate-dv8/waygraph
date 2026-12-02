@@ -140,6 +140,9 @@ export type ManifestFlow = {
   given?: string[]
   givenGroups?: string[]
   leftOut?: string
+  /** The environment it is pinned to (`map({ baseUrl })`), and whether it runs alone there. */
+  baseUrl?: string
+  exclusive?: boolean
   /** The steps that open a page on purpose to be refused (`.refused()`): the step, the pages it opens, where the app lands (waygraph 0.18.4+). */
   refused?: { step: number; pages: string[]; landing: string }[]
   /** What it needs from whoever plays it: the keys no step or account gives, with the stub's value to start from (waygraph 0.18.0+). */
@@ -170,6 +173,7 @@ export type Manifest = {
     dir: string
     waygraph: string
     baseUrl?: string
+    baseUrls?: string[]
     baseUrlFrom?: string
     env?: { mode: string; files: string[] }
   }
@@ -469,6 +473,8 @@ export type CommandJob = {
 /** What the Project page's overview shows: the project as `waygraph info` counts it, its labels, regression sets and accounts. */
 export type ProjectOverview = {
   baseUrl: string | null
+  /** The environments a `baseUrl` list names, in order (a pool for `waygraph test` and `run --label`). */
+  baseUrls: string[]
   baseUrlFrom: string | null
   env: { mode: string; files: string[] } | null
   counts: { label: string; value: number }[]

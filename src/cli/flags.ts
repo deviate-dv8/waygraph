@@ -289,6 +289,7 @@ export function applyRunFlags(flags: RunFlags, opts?: { allowAutoPlayVideo?: boo
   }
   if (flags.baseUrl !== undefined) {
     setEnv("WAYGRAPH_BASE_URL", flags.baseUrl);
+    setEnv("WAYGRAPH_BASE_URL_FORCED", "1");
   }
   if (flags.title !== undefined) {
     setEnv("WAYGRAPH_TITLE", flags.title);

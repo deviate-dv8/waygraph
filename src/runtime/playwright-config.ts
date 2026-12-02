@@ -1,3 +1,4 @@
+import { envString } from "../engine/env.js";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { PlaywrightTestConfig } from "@playwright/test";
@@ -26,12 +27,15 @@ export function playwrightConfigFrom(
     ...(filter.grepInvert ? { grepInvert: pattern(filter.grepInvert) } : {}),
   };
   const { use, ...rest } = config.playwright ?? {};
+  // One of several environments playing at once (waygraph test over a baseUrl list): its own results and report, so they don't overwrite each other.
+  const node = envString("WAYGRAPH_NODE")?.replace(/[^\w.-]+/g, "_");
+  const suffix = node ? `-${node}` : "";
   const webServers = [config.webServer ?? []].flat().map((s) => ({ ...s, cwd: join(projectDir, s.cwd ?? ".") }));
   return {
     testDir: join(projectDir, config.testDir ?? "tests"),
-    outputDir: join(projectDir, "test-results"),
+    outputDir: join(projectDir, `test-results${suffix}`),
     fullyParallel: true,
-    reporter: [["list"], ["html", { open: "never", outputFolder: join(projectDir, "playwright-report") }]],
+    reporter: [["list"], ["html", { open: "never", outputFolder: join(projectDir, `playwright-report${suffix}`) }]],
     ...(webServers.length > 0 ? { webServer: webServers } : {}),
     ...rest,
     ...(flows

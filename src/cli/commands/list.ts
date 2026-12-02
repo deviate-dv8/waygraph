@@ -19,6 +19,9 @@ export interface FlowRow {
   name: string;
   its: string[];
   title?: string;
+  /** The environment it is pinned to (`map({ baseUrl })`), and whether it runs alone there. */
+  pin?: string;
+  exclusive?: boolean;
 }
 
 /** Every flow of the project in file order, with its labels (the flow's own, then the config's). */
@@ -39,7 +42,8 @@ export async function flowRows(projectDir: string): Promise<FlowRow[]> {
     for (const [name, value] of Object.entries(mod)) {
       if (!isFlowLike(value)) continue;
       const meta = (value as { meta?: { labels?: readonly string[]; title?: string } }).meta;
-      rows.push({ rel, name, its: flowLabels(meta?.labels, labels, rel, name), ...(meta?.title ? { title: meta.title } : {}) });
+      const pinned = value as { baseUrl?: string; exclusive?: boolean };
+      rows.push({ rel, name, its: flowLabels(meta?.labels, labels, rel, name), ...(meta?.title ? { title: meta.title } : {}), ...(pinned.baseUrl ? { pin: pinned.baseUrl } : {}), ...(pinned.exclusive ? { exclusive: true } : {}) });
     }
   }
   return rows;

@@ -2,6 +2,7 @@
 // Playwright is used) with the project dir and the spec ("cartFlow", "loginFlow then add-item"). Every mode plays the
 // same steps through the same engine; the mode decides what happens around each step.
 import { MemPage } from "../engine/mem/mem.js";
+import { envFlag, setEnv } from "../engine/env.js";
 import { inRun } from "../engine/run/events.js";
 import { withWebServer } from "../runtime/webserver.js";
 import { installRunLog } from "../runtime/run-log.js";
@@ -32,6 +33,12 @@ export async function play(projectDir: string, spec: string): Promise<void> {
   const steps = options.compare ? await compareSteps(projectDir, planned.steps, options.compare) : planned.steps;
   if (options.mode === "branches") return playBranches(flows, mem, options);
 
+  // A flow pinned to an environment (`map({ baseUrl })`) plays there, unless --base-url (or a pool's runner) chose one.
+  const pin = flows[0]?.baseUrl;
+  if (pin && !envFlag("WAYGRAPH_BASE_URL_FORCED")) {
+    options.baseURL = pin;
+    setEnv("WAYGRAPH_BASE_URL", pin);
+  }
   const slowMo = slowMoFor(options, steps);
   const videoTarget = videoTargetOf(flows, planned.names);
   const { session, close } = await openSession(projectDir, options, mem, slowMo.launch, videoTarget);

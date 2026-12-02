@@ -93,6 +93,7 @@ More: [Testing](../guides/testing).
 | run a group of flows as tests, in parallel | `waygraph test --label auth` |
 | another regression set, or one run's include / exclude | `waygraph test --regression nightly`, `--include smoke`, `--exclude flaky` |
 | run everything, what the regression set leaves out too | `waygraph test --all` |
+| the flows spread over the config's `baseUrl` list (clones of the app) | `waygraph test` · `waygraph run --label a` ([Parallel over environments](../guides/testing#parallel-over-environments)); `--base-url <one>` pins the run to one |
 | set up what the config requires on this machine (browsers, extensions, the demo's voice, `.env` entries) | `waygraph install [--update] [--with-deps]` |
 | coding-agent files | `waygraph agent-dive --loop claude` (also `opencode`, `cursor`, `vscode`) |
 | print a skill | `waygraph --skill` · `--skill-pilot` · `--skill-pilot-blind` · `--skill-convention` |

@@ -109,6 +109,9 @@ export interface ManifestFlow {
   stepLines: (number | null)[];
   /** What each step expects (the Block's and the step's own), in words: one list per entry of `steps`. */
   stepExpects: string[][];
+  /** The environment it is pinned to (`map({ baseUrl })`) and whether it runs alone there (`exclusive`). */
+  baseUrl?: string;
+  exclusive?: true;
   /** The steps that open a page on purpose to be refused (`.refused()`): the step's index, the pages it opens and where the app lands. */
   refused?: { step: number; pages: string[]; landing: string }[];
   /** The flow's preconditions (`map({ given })`), by Block name. */
@@ -152,7 +155,7 @@ export interface ManifestReadBlock {
 export interface Manifest {
   version: number;
   /** `baseUrl`: the address relative urls start from (`WAYGRAPH_BASE_URL`, the config's `baseUrl`), when one is set. */
-  project: { name: string; dir: string; waygraph: string; baseUrl?: string; baseUrlFrom?: string; env?: { mode: string; files: string[] } };
+  project: { name: string; dir: string; waygraph: string; baseUrl?: string; baseUrls?: string[]; baseUrlFrom?: string; env?: { mode: string; files: string[] } };
   /** The project's config file and what it resolves to (as JSON: a function shows as a word), when it has one. */
   config?: { file: string; values: unknown };
   checkpoints: string[];
@@ -289,6 +292,8 @@ export function manifestFromScan(scan: ProjectScan, labels?: Labels, regression?
       blocks: () => { name: string; block: SomeBlock; given?: true }[];
       memStub?: boolean;
       expectedFailureReason?: string;
+      baseUrl?: string | undefined;
+      exclusive?: boolean | undefined;
       meta?: import("../engine/flow/map-options.js").FlowMeta;
       resetSession?: boolean;
       demoPace?: unknown;
@@ -315,6 +320,8 @@ export function manifestFromScan(scan: ProjectScan, labels?: Labels, regression?
       }),
       stepExpects: flow.blocks().map((s) => describeExpectations(s.block)),
       inputs: flowInputs(flow.blocks(), flow.memStub === true),
+      ...(flow.baseUrl ? { baseUrl: flow.baseUrl } : {}),
+      ...(flow.exclusive ? { exclusive: true as const } : {}),
       ...givenGroupsOf(flow.blocks()),
       ...refusedOf(flow.blocks()),
       ...(flow.blocks().some((s) => s.given) ? { given: flow.blocks().filter((s) => s.given).map((s) => s.name) } : {}),
@@ -394,9 +401,9 @@ export function manifestFromScan(scan: ProjectScan, labels?: Labels, regression?
 /** Scans the project and returns its manifest. */
 export async function buildManifest(
   projectDir: string,
-  opts: ScanOptions & { baseUrl?: string | undefined; baseUrlFrom?: string | undefined; env?: { mode: string; files: string[] } | undefined; config?: Manifest["config"]; labels?: Labels | undefined; labelSpecs?: LabelsConfig | undefined; regression?: RegressionSet | undefined; regressions?: Record<string, RegressionSet> | undefined } = {},
+  opts: ScanOptions & { baseUrl?: string | undefined; baseUrls?: string[] | undefined; baseUrlFrom?: string | undefined; env?: { mode: string; files: string[] } | undefined; config?: Manifest["config"]; labels?: Labels | undefined; labelSpecs?: LabelsConfig | undefined; regression?: RegressionSet | undefined; regressions?: Record<string, RegressionSet> | undefined } = {},
 ): Promise<Manifest> {
-  const { baseUrl, baseUrlFrom, env, config, labels, labelSpecs, regression, regressions, ...scanOpts } = opts;
+  const { baseUrl, baseUrls, baseUrlFrom, env, config, labels, labelSpecs, regression, regressions, ...scanOpts } = opts;
   const scan = await scanProject(projectDir, scanOpts);
   // Layouts cover the pages under their folders: loaded with the site map the scan gives, before the manifest reads them.
   const urls = pageUrls(scan.blocks);
@@ -406,7 +413,7 @@ export async function buildManifest(
   const manifest = manifestFromScan(scan, labels, regression, { labelSpecs, regressions });
   // The base url says which site a page's path is on.
   const tree = baseUrl ? siteTree(manifest.checkpoints, manifest.pageUrls, baseUrl) : manifest.siteTree;
-  return { ...manifest, siteTree: tree, ...(baseUrl || env ? { project: { ...manifest.project, ...(baseUrl ? { baseUrl } : {}), ...(baseUrlFrom ? { baseUrlFrom } : {}), ...(env ? { env } : {}) } } : {}), ...(config ? { config } : {}) };
+  return { ...manifest, siteTree: tree, ...(baseUrl || env ? { project: { ...manifest.project, ...(baseUrl ? { baseUrl } : {}), ...(baseUrls && baseUrls.length > 1 ? { baseUrls } : {}), ...(baseUrlFrom ? { baseUrlFrom } : {}), ...(env ? { env } : {}) } } : {}), ...(config ? { config } : {}) };
 }
 
 

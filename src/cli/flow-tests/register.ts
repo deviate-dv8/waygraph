@@ -64,12 +64,15 @@ export async function registerFlowTests(exclusive: boolean): Promise<void> {
   const fullRun = envString("WAYGRAPH_TEST_GREP") === undefined && !envFlag("WAYGRAPH_ALL_FLOWS");
   const list = (name: "WAYGRAPH_INCLUDE" | "WAYGRAPH_EXCLUDE") => (envString(name) ?? "").split(",").filter(Boolean);
   const set = fullRun ? chooseSet(config?.regression, envString("WAYGRAPH_REGRESSION"), { include: list("WAYGRAPH_INCLUDE"), exclude: list("WAYGRAPH_EXCLUDE") }) : undefined;
+  // A pool's runner plays only the flows its environment was given (`rel#name`, comma separated).
+  const only = envString("WAYGRAPH_FLOW_ONLY")?.split(",").filter(Boolean);
   for (const file of walkDir(projectDir, /\.flow\.ts$/)) {
     const mod = await importFresh(file);
     for (const [exportName, value] of Object.entries(mod)) {
       if (!isFlow(value)) continue;
       const flow = value;
       if ((flow.exclusive === true) !== exclusive) continue;
+      if (only && !only.includes(`${relative(projectDir, file)}#${exportName}`)) continue;
       // Its labels are its tags (@auth): --label picks them, and Playwright's UI and reports filter by them.
       const own = flowLabels(flow.meta?.labels, labels, relative(projectDir, file), exportName);
       const tag = own.map((label) => `@${label}`);

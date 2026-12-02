@@ -6,7 +6,13 @@ import { existsSync } from "node:fs";
 import { regressionSets } from "../../manifest/regression.js";
 import { walkDir } from "../../manifest/scan.js";
 import { packageRoot } from "../util.js";
-import { envString, setEnv } from "../../engine/env.js";
+import { envFlag, envString, setEnv } from "../../engine/env.js";
+import { spawn } from "node:child_process";
+import { hostOf, urlsOf } from "../../engine/base-url.js";
+import { planPool } from "../../runner/pool.js";
+import { lastDurations } from "../../runtime/run-log.js";
+import { useProjectBaseUrl } from "../../runtime/waygraph-config.js";
+import { flowRows } from "./list.js";
 
 export async function testCase(args: string[]): Promise<void> {
       const rest = args.slice(1);
@@ -41,6 +47,8 @@ export async function testCase(args: string[]): Promise<void> {
       const namesSpec = rest.some((a) => /\.(spec|test)\.[cm]?[jt]sx?$/.test(a));
       const playFlows = specsAt < 0 && !namesSpec && (flowsAt >= 0 || walkDir(proj, /\.flow\.ts$/).length > 0);
       if (playFlows) setEnv("WAYGRAPH_FLOW_TESTS", "1");
+      // A baseUrl list (or a flow pinned to an environment): each environment plays its own flows, all at once, as its own `waygraph test`.
+      if (playFlows && !envFlag("WAYGRAPH_BASE_URL_FORCED") && (await playOverEnvironments(proj, args))) return;
       // --regression <set>, --include a,b, --exclude c: which of the flows the full run plays (the config's `regression`).
       for (const [flag, name] of [["--regression", "WAYGRAPH_REGRESSION"], ["--include", "WAYGRAPH_INCLUDE"], ["--exclude", "WAYGRAPH_EXCLUDE"]] as const) {
         const value = takeOption(rest, [flag]);
@@ -122,4 +130,38 @@ function takeOption(args: string[], names: readonly string[]): string | undefine
   const value = args[at + 1];
   args.splice(at, 2);
   return value;
+}
+
+/**
+ * `waygraph test` over several environments: the project's `baseUrl` list, and any flow pinned elsewhere. Each environment is its
+ * own `waygraph test` (same arguments) that plays only the flows it was given, one at a time, all of them at once; its results and
+ * report are its own (`test-results-<host>`). Returns whether it did (one environment and no pin: the ordinary run).
+ */
+async function playOverEnvironments(proj: string, args: string[]): Promise<boolean> {
+  await useProjectBaseUrl(proj);
+  const pool = urlsOf(envString("WAYGRAPH_BASE_URLS"));
+  const rows = await flowRows(proj);
+  if (pool.length < 2 && !rows.some((r) => r.pin)) return false;
+  const durations = lastDurations(proj);
+  const slots = planPool(
+    rows.map((r) => ({ name: `${r.rel}#${r.name}`, pin: r.pin, exclusive: r.exclusive, ms: durations.get(r.name) })),
+    pool.length ? pool : urlsOf(envString("WAYGRAPH_BASE_URL")),
+  ).filter((s) => s.flows.length > 0);
+  const bin = join(packageRoot(), "bin", "waygraph");
+  const codes = await Promise.all(
+    slots.map(
+      (slot) =>
+        new Promise<number>((resolve) => {
+          console.error(`waygraph test: ${hostOf(slot.url)} plays ${slot.flows.length} flow${slot.flows.length === 1 ? "" : "s"}${slot.reserved ? " (reserved for pinned flows)" : ""}`);
+          const child = spawn(process.execPath, [bin, ...args], {
+            stdio: "inherit",
+            env: { ...process.env, WAYGRAPH_BASE_URL: slot.url, WAYGRAPH_BASE_URL_FORCED: "1", WAYGRAPH_NODE: hostOf(slot.url), WAYGRAPH_FLOW_ONLY: slot.flows.join(",") },
+          });
+          child.on("error", () => resolve(1));
+          child.on("exit", (code) => resolve(code ?? 1));
+        }),
+    ),
+  );
+  process.exitCode = codes.some((c) => c !== 0) ? 1 : 0;
+  return true;
 }

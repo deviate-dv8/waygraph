@@ -21,6 +21,7 @@ const rows = computed(() => {
       v === true ? 'on' : typeof v === 'object' && v !== null ? JSON.stringify(v) : String(v),
     ]),
     ['panes', f.panes?.map((p) => (p.as ? `${p.name} as ${p.as}` : p.name)).join(', ')],
+    ['environment', f.baseUrl ? `${f.baseUrl}${f.exclusive ? ' (alone)' : ''}` : undefined],
     ['given', f.given?.join(', ')],
     ['refused', f.refused?.map((r) => `${r.pages.join(', ')} → ${r.landing}`).join('; ')],
     ['left out of the full run', f.leftOut],

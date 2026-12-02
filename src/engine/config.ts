@@ -67,6 +67,6 @@ export interface EngineConfig {
    * @example new Engine({ api: { baseUrl: "http://localhost:3091", headers: async (page) => ({ authorization: `Bearer ${await page.evaluate(() => localStorage.getItem("accessToken"))}` }) } })
    */
   api?: PageApi;
-  /** Resolves relative `url`s in Nav Blocks when the Engine launches its own browser. Default `WAYGRAPH_BASE_URL`. */
-  baseUrl?: string;
+  /** Resolves relative `url`s in Nav Blocks when the Engine launches its own browser (a list: the first). Default `WAYGRAPH_BASE_URL`. */
+  baseUrl?: string | readonly string[] | undefined;
 }

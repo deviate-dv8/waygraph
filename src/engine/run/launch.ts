@@ -1,4 +1,5 @@
 // How a Flow opens its own browser when run(mem) gets none; runtime/ registers the full launcher (extensions, CHROME_PATH).
+import { firstUrl } from "../base-url.js";
 import type { BrowserContext } from "@playwright/test";
 import { resolveLauncher } from "../config.js";
 import type { EngineConfig } from "../config.js";
@@ -21,7 +22,7 @@ async function plainLaunch(config: EngineConfig | undefined): Promise<OwnContext
     headless: config?.headless ?? true,
     ...(config?.slowMo !== undefined ? { slowMo: config.slowMo } : {}),
   });
-  const baseURL = config?.baseUrl ?? envString("WAYGRAPH_BASE_URL");
+  const baseURL = firstUrl(config?.baseUrl) ?? firstUrl(envString("WAYGRAPH_BASE_URL"));
   const context = await browser.newContext({
     ...(baseURL ? { baseURL } : {}),
     ...(config?.recordVideo ? { recordVideo: config.recordVideo } : {}),

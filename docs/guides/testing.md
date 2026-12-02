@@ -117,6 +117,38 @@ npx waygraph test --all                        # everything, whatever the set le
 
 This is what makes a label more than a tag: it says what a flow needs, and the full run only claims what the environment can deliver.
 
+## Parallel over environments
+
+`baseUrl` in the config is one address, or a list: several clones of the app (a docker compose with four nodes), when the flows are
+independent and 400 of them should not run one by one.
+
+```ts
+// config/waygraph.config.ts: the order matters
+baseUrl: ["http://env-a:3000", "http://env-b:3000", "http://env-c:3000", "http://env-d:3000"],
+
+// a flow that needs the clean environment
+engine.map({ title: "Onboarding on an empty database", labels: ["empty-db"], baseUrl: "http://env-d:3000", exclusive: true })
+```
+
+```sh
+waygraph test                        # every flow, spread over the four, one flow per environment at a time
+waygraph run --label showcase --video   # the same for recorded runs: each flow its own run and video, four at once
+waygraph test --base-url http://env-b:3000   # the whole run on one (a CI job per environment)
+```
+
+- **A string behaves as it always did.** With a list, `run`, `demo`, a Pilot session and Studio use the first; only `waygraph test`
+  and `run --label` (not `demo --label`, which is watched) use them all.
+- **The order is a preference.** An environment is one flow at a time, so no clone ever runs two flows at once; the next flow goes to
+  the least loaded one (by how long each took last time), earlier ones first on a tie.
+- **Pin a flow** with `map({ baseUrl })`: it runs only there, and on its own it goes there instead of the first. The URL is typed from
+  the list (a typo is a compile error); one the list doesn't name is an environment of its own, and `waygraph check` says so.
+- **Share or reserve.** A pinned flow shares its environment: other flows go there too. A pinned flow that is `exclusive` reserves it:
+  only pinned flows go there, the exclusive ones alone and last, and every other flow plays on the rest.
+- **`--base-url` beats everything:** the whole run goes to that one address, the flow's pin included.
+- **Each environment keeps its own state:** saved sessions are per base URL, `test-results-<host>` and `playwright-report-<host>` are per
+  environment, and the run log's `run:start` names the environment (Studio's Runs page shows it).
+- **`webServer`** is for the single address it starts; over a list the environments already exist, so name your clones in the list.
+
 ## Which flows run, and how
 
 | A flow that... | Gets |

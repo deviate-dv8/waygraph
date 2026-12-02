@@ -33,6 +33,7 @@ export default class ProjectController {
     const sets = manifest.regression?.sets ?? {}
     const overview: ProjectOverview = {
       baseUrl: manifest.project.baseUrl ?? null,
+      baseUrls: manifest.project.baseUrls ?? [],
       baseUrlFrom: manifest.project.baseUrlFrom ?? null,
       env: manifest.project.env ?? null,
       counts: [

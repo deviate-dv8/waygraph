@@ -26,6 +26,14 @@ const props = defineProps<{ overview: ProjectOverview }>()
           ><template v-else>, no .env files</template>.
         </template>
       </p>
+      <p v-if="props.overview.baseUrls.length > 1" class="mt-1 text-sm text-(--ink-soft)">
+        {{ props.overview.baseUrls.length }} environments, in order (<span class="font-mono"
+          >waygraph test</span
+        >
+        and <span class="font-mono">run --label</span> spread the flows over them; the first is the
+        default):
+        <span class="font-mono">{{ props.overview.baseUrls.join(', ') }}</span>
+      </p>
       <div class="mt-2 flex flex-wrap gap-2">
         <UBadge
           v-for="c in props.overview.counts"

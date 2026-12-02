@@ -1,6 +1,6 @@
 // Writes every run event to `<dir>/<runId>.jsonl` when WAYGRAPH_RUN_LOG names a folder (the CLI sets it to the project's
 // `.waygraph/runs`; `runLog: false` in the config turns it off). This is the run history Waygraph Studio reads.
-import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { currentStep, onRunEvent, recordArtifact, type RunEvent } from "../engine/run/events.js";
@@ -80,4 +80,19 @@ export function readRunLog(projectDir: string, runId: string): RunEvent[] {
   const file = join(dir && dir !== "0" ? dir : defaultRunLogDir(projectDir), `${runId.replace(/\.jsonl$/, "")}.jsonl`);
   if (!existsSync(file)) throw new Error(`waygraph: no run log for "${runId}" (looked for ${file})`);
   return readFileSync(file, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line) as RunEvent);
+}
+
+/** How long each flow took the last time it played (ms), from the run logs: what spreads flows over environments evenly. */
+export function lastDurations(projectDir: string): Map<string, number> {
+  const dir = defaultRunLogDir(projectDir);
+  const out = new Map<string, number>();
+  if (!existsSync(dir)) return out;
+  for (const name of readdirSync(dir).filter((n) => n.endsWith(".jsonl")).sort()) {
+    const events = readRunLog(projectDir, name.replace(/\.jsonl$/, ""));
+    const flows = [...new Set(events.flatMap((e) => (e.type === "run:mem" ? [e.flow] : [])))];
+    const end = events.find((e) => e.type === "run:end");
+    // A run of one flow, passed or failed: its time is that flow's; a chain's isn't any one flow's.
+    if (flows.length === 1 && end && "ms" in end && typeof end.ms === "number") out.set(flows[0] as string, end.ms);
+  }
+  return out;
 }

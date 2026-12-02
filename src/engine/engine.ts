@@ -20,9 +20,9 @@ import { setPageApi } from "./read/page-api.js";
  * in a later change.
  * @example const engine = new Engine({ headless: false, slowMo: 250 });
  */
-export class Engine<Label extends string = string> {
+export class Engine<Label extends string = string, Url extends string = string> {
   /** How flows from this engine launch their own browser, and the defaults its flows take (memStub). */
-  constructor(readonly config: EngineConfig & { labels?: readonly (Label | { name: Label })[] } = {}) {
+  constructor(readonly config: EngineConfig & { labels?: readonly (Label | { name: Label })[]; baseUrl?: Url | readonly Url[] | undefined } = {}) {
     setPageApi(config.api);
   }
 
@@ -51,9 +51,9 @@ export class Engine<Label extends string = string> {
    *   .gotoPage(NavHomeBlock)
    *   .gotoExternal(NavMailpitBlock)
    */
-  map<P extends Pane>(options: MapBuilderOptions<Label> & { panes: readonly P[] }): MapBuilder<Start, P["name"]>;
-  map(options?: MapBuilderOptions<Label>): MapBuilder<Start>;
-  map(options?: MapBuilderOptions<Label>): MapBuilder<Start> {
+  map<P extends Pane>(options: MapBuilderOptions<Label, Url> & { panes: readonly P[] }): MapBuilder<Start, P["name"]>;
+  map(options?: MapBuilderOptions<Label, Url>): MapBuilder<Start>;
+  map(options?: MapBuilderOptions<Label, Url>): MapBuilder<Start> {
     // The engine's memStub is every flow's default; a map() may still turn it off.
     const { homeOrigin, panes, given: givenList, ...rest } = { ...(this.config.memStub ? { memStub: true } : {}), ...options };
     const settings = { ...rest, ...(panes ? { panes: panesRecord(panes) } : {}), ...(givenList ? { given: flattenGiven(givenList as readonly (SomeBlock | GivenGroup)[]) } : {}) };

@@ -1,3 +1,4 @@
+import { firstUrl } from "../engine/base-url.js";
 import { setOwnContextLauncher } from "../engine/run/launch.js";
 import type { EngineConfig } from "../engine/config.js";
 import { resolveLauncher } from "../engine/config.js";
@@ -20,7 +21,7 @@ export function installFullLaunch(): void {
       : engineConfig;
     const browserName = config?.browserName ?? "chromium";
     const executablePath = browserName === "chromium" ? chromiumExecutablePath() : undefined;
-    const baseURL = config?.baseUrl ?? envString("WAYGRAPH_BASE_URL");
+    const baseURL = firstUrl(config?.baseUrl) ?? firstUrl(envString("WAYGRAPH_BASE_URL"));
     return launchContext({
       launcher: await resolveLauncher(browserName, config),
       launch: {

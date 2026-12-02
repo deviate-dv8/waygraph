@@ -106,6 +106,8 @@ export interface Flow<Out extends Checkpoint<string>> {
    * `run()` ignores; step/demo applies per Block in the episode.
    */
   readonly demoPace?: import("../stub/pace.js").DemoPace | undefined;
+  /** The environment this flow is pinned to (`map({ baseUrl })`): it runs only there. */
+  readonly baseUrl?: string | undefined;
   /** Which parts of the demo's overlay this flow shows (`map({ overlay })`); `run()` ignores. */
   readonly overlay?: import("./map-options.js").OverlaySettings | undefined;
   /**
@@ -323,6 +325,7 @@ export interface FlowSettings {
   expectedFailure?: string;
   demoPace?: DemoPace;
   overlay?: import("./map-options.js").OverlaySettings;
+  baseUrl?: string;
   highlightStyle?: HighlightStyleDefaults;
   title?: string;
   description?: string;
@@ -351,6 +354,7 @@ export function withSettings<Out extends Checkpoint<string>>(flow: Flow<Out>, se
     ...(settings.expectedFailure !== undefined ? { expectedFailureReason: settings.expectedFailure } : {}),
     ...(settings.demoPace ? { demoPace: settings.demoPace } : {}),
     ...(settings.overlay ? { overlay: settings.overlay } : {}),
+    ...(settings.baseUrl ? { baseUrl: settings.baseUrl } : {}),
     ...(metaOf(settings) ? { meta: metaOf(settings) } : {}),
     ...(style
       ? {

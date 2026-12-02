@@ -2,6 +2,7 @@
 // keeps working untouched; this is a second, richer place to put the same kind of project-level
 // setting, for consumers who'd rather have a real typed file than a JSON field. Real ask: "I
 // think its time to add waygraph config now."
+import { urlsOf } from "../engine/base-url.js";
 import type { OverlaySettings } from "../engine/flow/map-options.js";
 import type { LabelsConfig } from "../manifest/labels.js";
 import type { RegressionConfig } from "../manifest/regression.js";
@@ -93,9 +94,15 @@ export interface NetworkSettings {
 }
 
 /** The project config in `config/waygraph.config.ts`: base URL, extensions, run and demo settings, web server and the Playwright block. */
-export interface WaygraphConfig<Label extends string = string> {
-  /** Same value `resolveBaseUrl` would otherwise read from package.json's `waygraph.baseUrl`. */
-  baseUrl?: string;
+export interface WaygraphConfig<Label extends string = string, Url extends string = string> {
+  /**
+   * The app's address, which relative urls start from; same value `resolveBaseUrl` would otherwise read from package.json's
+   * `waygraph.baseUrl`. A list is the environments a run may use (clones of the app): the first is the default for `run`, `demo`,
+   * Pilot and Studio; `waygraph test` and `run --label` play the flows across all of them, one flow per environment at a time, and a
+   * flow can pin itself to one (`map({ baseUrl })`). Order matters: earlier ones are used first.
+   * @example baseUrl: "http://localhost:3000" · baseUrl: ["http://env-a:3000", "http://env-b:3000"]
+   */
+  baseUrl?: Url | readonly Url[] | undefined;
   /** Chromium extensions to load in every run: `"hoppscotch"`, a Chrome Web Store id, or `{ path }` to an unpacked one. */
   extensions?: ExtensionSpec[];
   /** Recording with `--video` (`waygraph run` / `demo`); `run` and `demo` below can override it. */
@@ -152,7 +159,7 @@ export interface ConfigContext {
  * from `.env` files (`.env`, `.env.local`, `.env.<mode>`; pick the mode with `--env <mode>`):
  * @example export default defineConfig(({ env }) => ({ baseUrl: env.BASE_URL }))
  */
-export function defineConfig<const Label extends string = string>(config: WaygraphConfig<Label> | ((context: ConfigContext) => WaygraphConfig<Label>)): WaygraphConfig<Label> {
+export function defineConfig<const Label extends string = string, const Url extends string = string>(config: WaygraphConfig<Label, Url> | ((context: ConfigContext) => WaygraphConfig<Label, Url>)): WaygraphConfig<Label, Url> {
   if (typeof config !== "function") return config;
   loadEnvFiles(process.cwd());
   return config({ mode: envMode(), env: process.env });
@@ -277,10 +284,12 @@ export function configAsJson(value: unknown): unknown {
 
 /** Sets WAYGRAPH_BASE_URL from the project's config / .env, unless a flag or the shell already set it. */
 export async function useProjectBaseUrl(projectDir: string): Promise<void> {
-  if (envString("WAYGRAPH_BASE_URL")) return;
-  const resolved = await resolveBaseUrl(projectDir);
-  if (resolved) setEnv("WAYGRAPH_BASE_URL", resolved);
+  const pool = await resolveBaseUrls(projectDir);
+  // The environments the project names (several: a pool, for `test` and `run --label`); the one address everything else uses is the first.
+  if (pool.length > 1 && !envString("WAYGRAPH_BASE_URLS")) setEnv("WAYGRAPH_BASE_URLS", pool.join(","));
+  if (pool[0]) setEnv("WAYGRAPH_BASE_URL", pool[0]);
 }
+
 
 /**
  * Single source of truth for a project's base URL. Was three independently drifted copies
@@ -296,12 +305,15 @@ export async function useProjectBaseUrl(projectDir: string): Promise<void> {
  */
 export async function resolveBaseUrl(projectDir: string): Promise<string | undefined> {
   loadEnvFiles(projectDir);
-  if (envString("WAYGRAPH_BASE_URL")) return envString("WAYGRAPH_BASE_URL");
+  return (await resolveBaseUrls(projectDir))[0];
+}
 
-  const config = await loadWaygraphConfig(projectDir);
-  if (config?.baseUrl && config.baseUrl.trim()) return config.baseUrl.trim();
-
-  return undefined;
+/** Every environment the project names, in order: `WAYGRAPH_BASE_URL` (a comma list is several), else the config's `baseUrl` (a list is several). */
+export async function resolveBaseUrls(projectDir: string): Promise<string[]> {
+  loadEnvFiles(projectDir);
+  const fromEnv = urlsOf(envString("WAYGRAPH_BASE_URL"));
+  if (fromEnv.length) return fromEnv;
+  return urlsOf((await loadWaygraphConfig(projectDir))?.baseUrl);
 }
 
 /** Unpacked extension directories for a run: `WAYGRAPH_EXTENSIONS` if set, else the config file's `extensions` (fetched on first use). */

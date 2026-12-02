@@ -1,6 +1,9 @@
 import { useProjectBaseUrl } from "../../runtime/waygraph-config.js";
 import { applyDemoDefaults, applyRunFlags, parseRunFlags, resolveProjectDir, resolveSpec } from "../flags.js";
-import { runChain } from "../run-chain.js";
+import { runChain, runChainWith } from "../run-chain.js";
+import { hostOf, urlsOf } from "../../engine/base-url.js";
+import { planPool } from "../../runner/pool.js";
+import { lastDurations } from "../../runtime/run-log.js";
 import { projectDirOf } from "../util.js";
 import { flowsWithLabels } from "./list.js";
 import { envFlag, envString, setEnv } from "../../engine/env.js";
@@ -82,13 +85,28 @@ async function runLabelled(command: "run" | "demo", label: string, spec: string 
   if (command === "demo") await applyDemoDefaults(proj);
   await useProjectBaseUrl(proj);
   if (command === "demo" && envString("WAYGRAPH_STEP") === undefined) setEnv("WAYGRAPH_STEP", "1");
+  const durations = lastDurations(proj);
+  // One environment (or one chosen with --base-url): the flows play one after another. Several (a pool, or a flow pinned elsewhere):
+  // each environment plays its own flows one at a time, all of them at once.
+  const forced = envFlag("WAYGRAPH_BASE_URL_FORCED");
+  const pool = forced ? [] : urlsOf(envString("WAYGRAPH_BASE_URLS"));
+  // A demo is watched, so it never plays two at once: it goes one after another, each flow on its own pin or the default.
+  const slots = forced || command === "demo" || (pool.length < 2 && !flows.some((f) => f.pin)) ? [{ url: undefined as string | undefined, flows: flows.map((f) => f.name) }] : planPool(flows.map((f) => ({ name: f.name, pin: f.pin, exclusive: f.exclusive, ms: durations.get(f.name) })), pool.length ? pool : urlsOf(envString("WAYGRAPH_BASE_URL")));
   const failed: string[] = [];
-  for (const [i, flow] of flows.entries()) {
-    console.error(`waygraph ${command}: [${i + 1}/${flows.length}] ${flow.name} (${flow.rel})`);
-    process.exitCode = 0;
-    await runChain(proj, flow.name);
-    if (process.exitCode) failed.push(flow.name);
-  }
+  const byName = new Map(flows.map((f) => [f.name, f]));
+  let played = 0;
+  await Promise.all(
+    slots.map(async (slot) => {
+      for (const name of slot.flows) {
+        const flow = byName.get(name);
+        if (!flow) continue;
+        const where = slot.url ? ` on ${hostOf(slot.url)}` : "";
+        console.error(`waygraph ${command}: [${++played}/${flows.length}] ${flow.name} (${flow.rel})${where}`);
+        const code = await runChainWith(proj, flow.name, slot.url ? { WAYGRAPH_BASE_URL: slot.url, WAYGRAPH_BASE_URL_FORCED: "1", WAYGRAPH_NODE: hostOf(slot.url) } : {});
+        if (code !== 0) failed.push(flow.name);
+      }
+    }),
+  );
   console.error(`waygraph ${command}: ${flows.length - failed.length} of ${flows.length} flows with ${label} passed${failed.length ? `; failed: ${failed.join(", ")}` : ""}`);
   process.exitCode = failed.length ? 1 : 0;
 }

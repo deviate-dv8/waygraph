@@ -30,7 +30,7 @@ graph LR
 
 | Field | Is |
 |---|---|
-| `baseUrl` | where relative URLs go (`WAYGRAPH_BASE_URL` overrides it) |
+| `baseUrl` | where relative URLs go (`WAYGRAPH_BASE_URL` overrides it). A **list** is several environments (clones of the app): the first is the default for `run`, `demo`, Pilot and Studio; `waygraph test` and `run --label` spread the flows over all of them; order matters ([Parallel over environments](../guides/testing#parallel-over-environments)). `--base-url` beats the list. A flow pins itself with `map({ baseUrl })` |
 | `webServer` | `{ command, port }`, started before and stopped after |
 | `extensions` | browser extensions ([below](#browser-extensions)) |
 | `device` | the device flows play on: `"desktop"` (default), `"tablet"`, `"mobile"`, or its parts (`{ preset: "mobile", orientation: "landscape" }`, `{ width: 1600, height: 900 }`). `run`, `demo` and `waygraph test` start their browser as it (size, phone layout, touch); a demo keeps its window (or its recording's 16:9 stage) and shows the device in it, so the window never changes size; a flow's `map({ device })` changes the size for that flow |

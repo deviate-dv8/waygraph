@@ -6,7 +6,7 @@ import { labelDescriptions, normalizeLabels } from "../../manifest/labels.js";
 import { buildManifest } from "../../manifest/manifest.js";
 import { chooseSet, leftOutOf, regressionSets } from "../../manifest/regression.js";
 import { envMode } from "../../runtime/env-file.js";
-import { configAsJson, configFileOf, loadWaygraphConfig, resolveBaseUrl } from "../../runtime/waygraph-config.js";
+import { configAsJson, configFileOf, loadWaygraphConfig, resolveBaseUrl, resolveBaseUrls } from "../../runtime/waygraph-config.js";
 import { envString } from "../../engine/env.js";
 import { parseCommand } from "../args.js";
 import { projectDirOf } from "../util.js";
@@ -60,6 +60,7 @@ export async function infoCase(args: string[]): Promise<void> {
     config: file ?? null,
     baseUrl: baseUrl ?? null,
     baseUrlFrom: baseFrom ?? null,
+    baseUrls: await resolveBaseUrls(proj),
     env: { mode, files: envFiles },
     labels,
     regression: { sets: Object.keys(sets), leftOutOfDefault: leftOut.map((f) => f.exportName) },
@@ -98,6 +99,7 @@ export async function infoCase(args: string[]): Promise<void> {
   line("dir", proj);
   line("config", file);
   line("baseUrl", baseUrl ? `${baseUrl}${baseFrom ? `  (from ${baseFrom})` : ""}` : undefined);
+  if (info.baseUrls.length > 1) line("pool", `${info.baseUrls.length} environments, in order: ${info.baseUrls.join(", ")}`);
   line("env", `${mode}${envFiles.length ? `  (${envFiles.join(", ")})` : "  (no .env files)"}`);
   console.log("found");
   line("flows", `${info.counts.flows}${leftOut.length ? `  (${leftOut.length} left out of the default full run)` : ""}`);

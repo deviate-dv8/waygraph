@@ -23,6 +23,7 @@ against a real consumer.
 - **Run, demo and record by label** - `waygraph run|demo --label a,b` is in (one run, one video per flow). Next: running them in parallel across environment clones (`nodes`).
 - **Studio parity** - Studio shows preconditions and their undo, refused steps and a page's refusal, the regression sets and left-out flows, labels with descriptions, accounts' session life and `stillIn`, a project overview, and `sel.*` selectors in words; the run log's `node` is read once `nodes` exists.
 - **Studio batch** - the Flows page has a checklist: check flows (or the ones a label or search shows) and Run or Demo them one after another, each its own run and video, with a progress checklist on every page and Stop.
+- **Parallel over environments** - `baseUrl` may be a list (clones of the app): `waygraph test` and `run --label` spread the flows over them, one flow per environment at a time; a flow pins itself with `map({ baseUrl })` (typed from the list; `exclusive` reserves it). Next: more than one flow at once on an environment.
 - **Pilot, next** - the coverage view in Waygraph Studio's live session.
 - **Session refactor** - `mem.trail` (what each step saw, typed by the page's read keys) is in. Replacing `(page, mem)` with one Session object in every hook, and Block kinds as classes, waits for 1.0.0: it breaks every Block for a model `mem` already gives.
 - **Page object, the rest** - a page is one object (`url`/`from`, `read`, `do`, `expects`), a layout has `interrupts`, a

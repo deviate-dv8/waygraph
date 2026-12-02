@@ -45,7 +45,13 @@ export interface FlowMeta<Label extends string = string> {
   video?: string;
 }
 
-export interface MapBuilderOptions<Label extends string = string> extends FlowMeta<Label> {
+export interface MapBuilderOptions<Label extends string = string, Url extends string = string> extends FlowMeta<Label> {
+  /**
+   * Pins this flow to one of the config's environments (`baseUrl: [a, b, …]`): it runs only there, and alone on it when `exclusive`. Run
+   * on its own it goes there instead of the default (the first). Typed from the config's list.
+   * @example baseUrl: "http://env-d:3000"
+   */
+  baseUrl?: Url;
   /** Which parts of the demo's overlay this flow shows, over the config's `overlay` (each on unless set `false`; `true` shows what the config hides). @example overlay: { calls: false } */
   overlay?: OverlaySettings;
   /**

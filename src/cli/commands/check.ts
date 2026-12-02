@@ -13,7 +13,7 @@ import { collectPracticeWarnings, practiceKindLabel } from "../../analysis/pract
 import type { PracticeWarning } from "../../analysis/practices-check.js";
 import { emptyLabels, normalizeLabels } from "../../manifest/labels.js";
 import { unknownInSets } from "../../manifest/regression.js";
-import { loadWaygraphConfig } from "../../runtime/waygraph-config.js";
+import { loadWaygraphConfig, resolveBaseUrls } from "../../runtime/waygraph-config.js";
 
 function printOrphanReport(projectDir: string, orphans: Awaited<ReturnType<typeof findOrphanBlocks>>): void {
   if (orphans.length === 0) {
@@ -186,6 +186,12 @@ export async function checkCase(args: string[]): Promise<void> {
       const config = await loadWaygraphConfig(proj);
       for (const { set, label } of unknownInSets(config?.regression, labels, manifest.flows)) {
         console.warn(`waygraph check: regression (${set}) names ${label}, which no label of the config or flow carries - a typo, or the flows moved`);
+      }
+      const pool = await resolveBaseUrls(proj);
+      for (const f of manifest.flows) {
+        if (f.baseUrl && pool.length && !pool.includes(f.baseUrl)) {
+          console.warn(`waygraph check: ${f.file} (${f.exportName}) is pinned to ${f.baseUrl}, which isn't one of the config's baseUrl (${pool.join(", ")}): it will run on an environment of its own - a typo, or add it to the list`);
+        }
       }
       const access = await checkAccess(proj);
       for (const a of access) {
