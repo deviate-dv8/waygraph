@@ -268,7 +268,7 @@ to the name unless the key has `{pane}`, and a voice-over's subtitles move with 
 | `input: Key` | the flow takes this key as its input, once per case ([Data](./data#one-flow-many-cases)) |
 | `device: "mobile"`, `{ preset: "tablet", orientation: "landscape" }`, `{ width, height }` | the device it plays on, over the config's `device` ([Config](../reference/config#the-fields)) |
 | `timezone` / `network` | the world it runs in ([Testing](./testing#the-world-a-flow-runs-in)) |
-| `exclusive: true` | `test --flows` runs it alone, after the others (alone on its environment, when pinned) |
+| `exclusive: true` | `test --flows` runs it alone, after the others (over a `baseUrl` list: alone in the whole pool, or alone on its environment when pinned) |
 | `baseUrl: "http://env-d:3000"` | pins the flow to one of the config's [environments](./testing#parallel-over-environments): it runs only there, and on its own it goes there instead of the default; typed from the config's list |
 | `sessionReset: true` | starts with fresh cookies and storage when it follows another flow |
 | `expectedFailure: "why"` | the flow is meant to fail (a locked-out user); passes when it does |

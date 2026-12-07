@@ -138,12 +138,16 @@ waygraph test --base-url http://env-b:3000   # the whole run on one (a CI job pe
 
 - **A string behaves as it always did.** With a list, `run`, `demo`, a Pilot session and Studio use the first; only `waygraph test`
   and `run --label` (not `demo --label`, which is watched) use them all.
-- **The order is a preference.** An environment is one flow at a time, so no clone ever runs two flows at once; the next flow goes to
-  the least loaded one (by how long each took last time), earlier ones first on a tie.
+- **A free environment takes the next flow.** An environment plays one flow at a time, so no clone ever runs two at once, and the moment
+  one finishes it claims the next flow it may play: a slow flow never leaves the others idle, and a fast environment ends up with more.
+  The longest flows (by how long each took last time) are claimed first, so the run ends sooner; earlier environments in the list are
+  asked first. `waygraph test` does it by asking a small server in the process that started the run, so a flow another environment
+  took shows as skipped ("played by another environment") in the report of the one that missed it.
 - **Pin a flow** with `map({ baseUrl })`: it runs only there, and on its own it goes there instead of the first. The URL is typed from
   the list (a typo is a compile error); one the list doesn't name is an environment of its own, and `waygraph check` says so.
 - **Share or reserve.** A pinned flow shares its environment: other flows go there too. A pinned flow that is `exclusive` reserves it:
-  only pinned flows go there, the exclusive ones alone and last, and every other flow plays on the rest.
+  only pinned flows go there, the exclusive ones alone and last, and every other flow plays on the rest. An `exclusive` flow with no pin
+  plays alone in the whole pool, after everything else, on the first environment.
 - **`--base-url` beats everything:** the whole run goes to that one address, the flow's pin included.
 - **Each environment keeps its own state:** saved sessions are per base URL, `test-results-<host>` and `playwright-report-<host>` are per
   environment, and the run log's `run:start` names the environment (Studio's Runs page shows it).

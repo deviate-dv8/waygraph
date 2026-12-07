@@ -2,7 +2,7 @@ import { useProjectBaseUrl } from "../../runtime/waygraph-config.js";
 import { applyDemoDefaults, applyRunFlags, parseRunFlags, resolveProjectDir, resolveSpec } from "../flags.js";
 import { runChain, runChainWith } from "../run-chain.js";
 import { hostOf, urlsOf } from "../../engine/base-url.js";
-import { planPool } from "../../runner/pool.js";
+import { Claims, planPool } from "../../runner/pool.js";
 import { lastDurations } from "../../runtime/run-log.js";
 import { projectDirOf } from "../util.js";
 import { flowsWithLabels } from "./list.js";
@@ -86,27 +86,34 @@ async function runLabelled(command: "run" | "demo", label: string, spec: string 
   await useProjectBaseUrl(proj);
   if (command === "demo" && envString("WAYGRAPH_STEP") === undefined) setEnv("WAYGRAPH_STEP", "1");
   const durations = lastDurations(proj);
-  // One environment (or one chosen with --base-url): the flows play one after another. Several (a pool, or a flow pinned elsewhere):
-  // each environment plays its own flows one at a time, all of them at once.
+  // One environment (or one chosen with --base-url, or a demo): the flows play one after another. Several (a list, or a flow pinned
+  // elsewhere): each environment, as it is free, claims the next flow it may play, so all of them work at once and none waits on a slow one.
   const forced = envFlag("WAYGRAPH_BASE_URL_FORCED");
   const pool = forced ? [] : urlsOf(envString("WAYGRAPH_BASE_URLS"));
-  // A demo is watched, so it never plays two at once: it goes one after another, each flow on its own pin or the default.
-  const slots = forced || command === "demo" || (pool.length < 2 && !flows.some((f) => f.pin)) ? [{ url: undefined as string | undefined, flows: flows.map((f) => f.name) }] : planPool(flows.map((f) => ({ name: f.name, pin: f.pin, exclusive: f.exclusive, ms: durations.get(f.name) })), pool.length ? pool : urlsOf(envString("WAYGRAPH_BASE_URL")));
+  const several = !forced && command === "run" && (pool.length > 1 || flows.some((f) => f.pin));
+  const plan = several ? planPool(flows.map((f) => ({ name: f.name, pin: f.pin, exclusive: f.exclusive, ms: durations.get(f.name) })), pool.length ? pool : urlsOf(envString("WAYGRAPH_BASE_URL"))) : undefined;
   const failed: string[] = [];
   const byName = new Map(flows.map((f) => [f.name, f]));
   let played = 0;
-  await Promise.all(
-    slots.map(async (slot) => {
-      for (const name of slot.flows) {
-        const flow = byName.get(name);
-        if (!flow) continue;
-        const where = slot.url ? ` on ${hostOf(slot.url)}` : "";
-        console.error(`waygraph ${command}: [${++played}/${flows.length}] ${flow.name} (${flow.rel})${where}`);
-        const code = await runChainWith(proj, flow.name, slot.url ? { WAYGRAPH_BASE_URL: slot.url, WAYGRAPH_BASE_URL_FORCED: "1", WAYGRAPH_NODE: hostOf(slot.url) } : {});
-        if (code !== 0) failed.push(flow.name);
-      }
-    }),
-  );
+  const play = async (name: string, url: string | undefined) => {
+    const flow = byName.get(name);
+    if (!flow) return;
+    console.error(`waygraph ${command}: [${++played}/${flows.length}] ${flow.name} (${flow.rel})${url ? ` on ${hostOf(url)}` : ""}`);
+    const code = await runChainWith(proj, flow.name, url ? { WAYGRAPH_BASE_URL: url, WAYGRAPH_BASE_URL_FORCED: "1", WAYGRAPH_NODE: hostOf(url) } : {});
+    if (code !== 0) failed.push(flow.name);
+  };
+  if (plan) {
+    const claims = new Claims(plan);
+    await Promise.all(
+      plan.environments.map(async (url) => {
+        for (let name = claims.next(url); name !== undefined; name = claims.next(url)) await play(name, url);
+      }),
+    );
+    // What plays alone, alone: once everything else is done.
+    for (const name of plan.alone) await play(name, plan.environments[0]);
+  } else {
+    for (const flow of flows) await play(flow.name, undefined);
+  }
   console.error(`waygraph ${command}: ${flows.length - failed.length} of ${flows.length} flows with ${label} passed${failed.length ? `; failed: ${failed.join(", ")}` : ""}`);
   process.exitCode = failed.length ? 1 : 0;
 }

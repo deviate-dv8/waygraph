@@ -1,51 +1,69 @@
-// Spreading flows over the environments a project names (`baseUrl: [a, b, …]`): which environment plays which flows, and in what order.
-// Pure: the caller runs each environment's list (one flow at a time on an environment), so an environment never runs two flows at once.
+// Spreading flows over the environments a project names (`baseUrl: [a, b, …]`). Who may play what is decided up front (a pinned flow
+// only on its environment, a reserved environment only pinned flows); who plays it is decided as the run goes: an environment that
+// is free claims the next flow it may play, so a slow flow never leaves the others idle. An environment plays one flow at a time.
 
 /** A flow as the plan sees it. */
 export interface PoolFlow {
   name: string;
   /** The environment it is pinned to (`map({ baseUrl })`); it runs only there. */
   pin?: string | undefined;
-  /** Alone on its environment (`exclusive`): with a pin, the environment is reserved for pinned flows. */
+  /** Alone (`exclusive`): with a pin, alone on its environment and the environment is reserved for pinned flows; without, alone in the whole pool. */
   exclusive?: boolean | undefined;
-  /** How long it took last time, ms: balances the load; unknown counts as the average. */
+  /** How long it took last time, ms: the longest are claimed first; unknown counts as the average. */
   ms?: number | undefined;
 }
 
-/** What one environment plays, in order. */
-export interface PoolSlot {
-  url: string;
-  flows: string[];
-  /** Only pinned flows were given to it: a pinned flow that runs alone is on it. */
-  reserved: boolean;
+/** What each environment may play, in the order it claims them, and what plays alone at the end. */
+export interface PoolPlan {
+  environments: string[];
+  /** Flow names an environment may claim, first to last. */
+  order: Map<string, string[]>;
+  /** Environments kept for pinned flows (an exclusive pinned flow is there). */
+  reserved: Set<string>;
+  /** Flows with no pin that must play alone, after everything else, on the first environment. */
+  alone: string[];
 }
 
 /**
- * Each environment's flows. Pinned flows go to their environment (one the list doesn't name is added after it: a dedicated environment).
- * The rest go to the least loaded environment that isn't reserved by an exclusive pinned flow, earlier ones first on a tie. On an
- * environment, shared flows play first and exclusive ones last. When every environment is reserved, the rest are spread over all of them.
+ * Who may play what. Pinned flows may only play on their environment (one the list doesn't name is added after it: a dedicated
+ * environment). An environment with an exclusive pinned flow is reserved: only pinned flows may play there, the exclusive ones last.
+ * The rest may play anywhere that isn't reserved (anywhere, when all are), the longest first. Flows that are exclusive and pinned
+ * nowhere play alone after all of it.
  */
-export function planPool(flows: readonly PoolFlow[], urls: readonly string[]): PoolSlot[] {
+export function planPool(flows: readonly PoolFlow[], urls: readonly string[]): PoolPlan {
   const environments = [...new Set([...urls, ...flows.flatMap((f) => (f.pin ? [f.pin] : []))])];
-  if (environments.length === 0) return [];
+  const reserved = new Set(environments.filter((url) => flows.some((f) => f.pin === url && f.exclusive === true)));
   const known = flows.flatMap((f) => (f.ms !== undefined ? [f.ms] : []));
   const average = known.length ? known.reduce((a, b) => a + b, 0) / known.length : 1;
-  const weight = (f: PoolFlow) => f.ms ?? average;
-  const slots = environments.map((url) => ({ url, shared: [] as PoolFlow[], alone: [] as PoolFlow[], load: 0, reserved: flows.some((f) => f.pin === url && f.exclusive === true) }));
-  const slotOf = (url: string) => slots.find((s) => s.url === url) as (typeof slots)[number];
-  for (const f of flows) {
-    if (!f.pin) continue;
-    const slot = slotOf(f.pin);
-    (f.exclusive ? slot.alone : slot.shared).push(f);
-    slot.load += weight(f);
+  const longestFirst = (list: readonly PoolFlow[]) => list.map((f, i) => ({ f, i })).sort((a, b) => (b.f.ms ?? average) - (a.f.ms ?? average) || a.i - b.i).map(({ f }) => f);
+  const spread = longestFirst(flows.filter((f) => !f.pin && !f.exclusive));
+  const open = environments.filter((url) => !reserved.has(url));
+  const order = new Map(
+    environments.map((url) => {
+      const mine = flows.filter((f) => f.pin === url);
+      const mayTakeSpread = open.length === 0 || !reserved.has(url);
+      return [url, [...mine.filter((f) => !f.exclusive), ...(mayTakeSpread ? spread : []), ...mine.filter((f) => f.exclusive)].map((f) => f.name)];
+    }),
+  );
+  return { environments, order, reserved, alone: flows.filter((f) => !f.pin && f.exclusive === true).map((f) => f.name) };
+}
+
+/** Who has claimed what: each flow is played once, by the first environment that asks for it and may play it. */
+export class Claims {
+  private readonly taken = new Set<string>();
+  constructor(private readonly plan: PoolPlan) {}
+
+  /** The next flow `environment` may play, now claimed by it; undefined when it has none left. */
+  next(environment: string): string | undefined {
+    const name = (this.plan.order.get(environment) ?? []).find((n) => !this.taken.has(n));
+    if (name !== undefined) this.taken.add(name);
+    return name;
   }
-  const open = slots.filter((s) => !s.reserved);
-  const candidates = open.length ? open : slots;
-  for (const f of flows) {
-    if (f.pin) continue;
-    const slot = candidates.reduce((best, s) => (s.load < best.load ? s : best));
-    (f.exclusive ? slot.alone : slot.shared).push(f);
-    slot.load += weight(f);
+
+  /** Whether `environment` may play `name` and it's still free: claims it. */
+  claim(environment: string, name: string): boolean {
+    if (this.taken.has(name) || !(this.plan.order.get(environment) ?? []).includes(name)) return false;
+    this.taken.add(name);
+    return true;
   }
-  return slots.map((s) => ({ url: s.url, flows: [...s.shared, ...s.alone].map((f) => f.name), reserved: s.reserved }));
 }

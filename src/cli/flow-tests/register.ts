@@ -81,6 +81,12 @@ export async function registerFlowTests(exclusive: boolean): Promise<void> {
         test.skip(leftOut !== undefined, `left out of the full run (${leftOut}): run it with -g ${exportName}, its label with --label, or everything with --all`);
         const first = flow.blocks()[0];
         test.skip(!!first && !opensItsPage(first.block), `starts on a page it doesn't open (${first?.name}): it runs after another flow - chain it, or start it with a gotoPage`);
+        // A pool's runner: the flow is played by the first environment to ask for it.
+        const claimUrl = envString("WAYGRAPH_FLOW_CLAIM");
+        if (claimUrl) {
+          const asked = await fetch(`${claimUrl}?${new URLSearchParams({ env: envString("WAYGRAPH_BASE_URL") ?? "", flow: `${relative(projectDir, file)}#${exportName}` })}`).then((r) => r.text(), () => "yes");
+          test.skip(asked !== "yes", "played by another environment");
+        }
         const mem = new MemPage();
         // An account's sign-in flow signs in as its person; the rest from stubs.
         accountSigningIn(flow)?.mem?.(mem);

@@ -12,17 +12,23 @@ const project = join(import.meta.dirname, "..", "fixtures", "pool");
 const { CHROME_PATH: _c, CHROMIUM_PATH: _cc, ...env } = process.env;
 test.describe.configure({ mode: "serial" });
 
-const servers: { name: string; url: string; server: Server; hits: string[] }[] = [];
+const servers: { name: string; url: string; server: Server; hits: string[]; slow?: string | undefined }[] = [];
 test.beforeAll(async () => {
   for (const name of ["a", "b", "c"]) {
     const hits: string[] = [];
+    const entry: (typeof servers)[number] = { name, url: "", server: undefined as never, hits };
     const server = createServer((req, res) => {
       const m = /^\/hit\/(\w+)/.exec(req.url ?? "");
       if (m) hits.push(m[1] as string);
-      res.writeHead(200, { "content-type": "text/html" }).end(`<h1>${name}</h1>`);
+      const reply = () => res.writeHead(200, { "content-type": "text/html" }).end(`<h1>${name}</h1>`);
+      // A flow whose page is slow keeps its environment busy for a while.
+      if (m && entry.slow === m[1]) setTimeout(reply, 6000);
+      else reply();
     });
     await new Promise<void>((ok) => server.listen(0, "127.0.0.1", ok));
-    servers.push({ name, url: `http://127.0.0.1:${(server.address() as { port: number }).port}`, server, hits });
+    entry.url = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+    entry.server = server;
+    servers.push(entry);
   }
 });
 test.afterAll(() => servers.forEach((s) => s.server.close()));
@@ -64,4 +70,16 @@ test("waygraph test over the list plays each flow once, on its own environment",
   await exec(process.execPath, [CLI, "test", "--reporter=line"], { cwd: project, env: poolEnv({ POOL_PIN: servers[2]!.url, POOL_EXCLUSIVE: "1" }) });
   expect(servers[2]!.hits).toEqual(["clean"]);
   expect([...servers[0]!.hits, ...servers[1]!.hits].sort()).toEqual(["a", "b", "c", "d"]);
+});
+
+test("a free environment takes the next flow: a slow flow doesn't hold the others back", async () => {
+  // aFlow's page is slow; the other environments finish the rest while it waits, so none of them is left with a fixed share.
+  servers[0]!.slow = "a";
+  const { stderr } = await exec(process.execPath, [CLI, "run", "--label", "pool"], { cwd: project, env: poolEnv({ POOL_PIN: servers[2]!.url }) });
+  expect(stderr).toContain("5 of 5 flows with pool passed");
+  // The slow flow's environment played just that one while the others took the rest between them.
+  const slowOne = servers.find((s) => s.hits.includes("a"));
+  expect(slowOne?.hits).toEqual(["a"]);
+  expect(servers.flatMap((s) => s.hits).sort()).toEqual(["a", "b", "c", "clean", "d"]);
+  servers[0]!.slow = undefined;
 });

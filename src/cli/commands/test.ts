@@ -9,7 +9,8 @@ import { packageRoot } from "../util.js";
 import { envFlag, envString, setEnv } from "../../engine/env.js";
 import { spawn } from "node:child_process";
 import { hostOf, urlsOf } from "../../engine/base-url.js";
-import { planPool } from "../../runner/pool.js";
+import { Claims, planPool } from "../../runner/pool.js";
+import { createServer } from "node:http";
 import { lastDurations } from "../../runtime/run-log.js";
 import { useProjectBaseUrl } from "../../runtime/waygraph-config.js";
 import { flowRows } from "./list.js";
@@ -134,8 +135,10 @@ function takeOption(args: string[], names: readonly string[]): string | undefine
 
 /**
  * `waygraph test` over several environments: the project's `baseUrl` list, and any flow pinned elsewhere. Each environment is its
- * own `waygraph test` (same arguments) that plays only the flows it was given, one at a time, all of them at once; its results and
- * report are its own (`test-results-<host>`). Returns whether it did (one environment and no pin: the ordinary run).
+ * own `waygraph test` (same arguments), all at once, with the flows it may play in the order it should claim them; each test asks
+ * this process for its flow when it starts, and the first environment to ask gets it (the others skip it), so a free environment
+ * always takes the next flow and none waits on a slow one. Results and report are each environment's own (`test-results-<host>`).
+ * What plays alone, alone, after them. Returns whether it did (one environment and no pin: the ordinary run).
  */
 async function playOverEnvironments(proj: string, args: string[]): Promise<boolean> {
   await useProjectBaseUrl(proj);
@@ -143,25 +146,33 @@ async function playOverEnvironments(proj: string, args: string[]): Promise<boole
   const rows = await flowRows(proj);
   if (pool.length < 2 && !rows.some((r) => r.pin)) return false;
   const durations = lastDurations(proj);
-  const slots = planPool(
-    rows.map((r) => ({ name: `${r.rel}#${r.name}`, pin: r.pin, exclusive: r.exclusive, ms: durations.get(r.name) })),
-    pool.length ? pool : urlsOf(envString("WAYGRAPH_BASE_URL")),
-  ).filter((s) => s.flows.length > 0);
+  const key = (r: { rel: string; name: string }) => `${r.rel}#${r.name}`;
+  const plan = planPool(rows.map((r) => ({ name: key(r), pin: r.pin, exclusive: r.exclusive, ms: durations.get(r.name) })), pool.length ? pool : urlsOf(envString("WAYGRAPH_BASE_URL")));
+  const claims = new Claims(plan);
+  const server = createServer((req, res) => {
+    const asked = new URL(req.url ?? "/", "http://claims");
+    const granted = claims.claim(asked.searchParams.get("env") ?? "", asked.searchParams.get("flow") ?? "");
+    res.writeHead(200, { "content-type": "text/plain" }).end(granted ? "yes" : "no");
+  });
+  await new Promise<void>((ok) => server.listen(0, "127.0.0.1", ok));
+  const claimUrl = `http://127.0.0.1:${(server.address() as { port: number }).port}/claim`;
   const bin = join(packageRoot(), "bin", "waygraph");
-  const codes = await Promise.all(
-    slots.map(
-      (slot) =>
-        new Promise<number>((resolve) => {
-          console.error(`waygraph test: ${hostOf(slot.url)} plays ${slot.flows.length} flow${slot.flows.length === 1 ? "" : "s"}${slot.reserved ? " (reserved for pinned flows)" : ""}`);
-          const child = spawn(process.execPath, [bin, ...args], {
-            stdio: "inherit",
-            env: { ...process.env, WAYGRAPH_BASE_URL: slot.url, WAYGRAPH_BASE_URL_FORCED: "1", WAYGRAPH_NODE: hostOf(slot.url), WAYGRAPH_FLOW_ONLY: slot.flows.join(",") },
-          });
-          child.on("error", () => resolve(1));
-          child.on("exit", (code) => resolve(code ?? 1));
-        }),
-    ),
-  );
+  const start = (url: string, flows: string[], claimed: boolean) =>
+    new Promise<number>((resolve) => {
+      console.error(`waygraph test: ${hostOf(url)} ${claimed ? "claims from" : "plays"} ${flows.length} flow${flows.length === 1 ? "" : "s"}${plan.reserved.has(url) ? " (reserved for pinned flows)" : ""}`);
+      // One flow at a time on an environment (a clone shares its database), unless --workers says otherwise.
+      const own = args.some((a) => a === "-j" || a.startsWith("--workers")) ? args : [...args, "--workers=1"];
+      const child = spawn(process.execPath, [bin, ...own], {
+        stdio: "inherit",
+        env: { ...process.env, WAYGRAPH_BASE_URL: url, WAYGRAPH_BASE_URL_FORCED: "1", WAYGRAPH_NODE: hostOf(url), WAYGRAPH_FLOW_ONLY: flows.join(","), ...(claimed ? { WAYGRAPH_FLOW_CLAIM: claimUrl } : {}) },
+      });
+      child.on("error", () => resolve(1));
+      child.on("exit", (code) => resolve(code ?? 1));
+    });
+  const codes = await Promise.all(plan.environments.filter((url) => (plan.order.get(url) ?? []).length > 0).map((url) => start(url, plan.order.get(url) ?? [], true)));
+  server.close();
+  // What plays alone, alone: after every environment is done.
+  if (plan.alone.length && plan.environments[0]) codes.push(await start(plan.environments[0], plan.alone, false));
   process.exitCode = codes.some((c) => c !== 0) ? 1 : 0;
   return true;
 }
