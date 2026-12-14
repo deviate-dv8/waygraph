@@ -19,8 +19,8 @@ found.sort((a, b) => a.name.localeCompare(b.name));
 const rows = found.map((f) => `| \`${f.name}\` | ${f.kind} | ${f.note || "Deprecated."} |`).join("\n");
 const md = `# Deprecated and removed
 
-0.16.0 removed every old form instead of keeping it alongside the new one, so there is one way to write each thing.
-The codemods in \`waygraph upgrade\` convert a project; the tables say what replaces what.
+Waygraph keeps one way to write each thing, so an old form is removed rather than kept beside the new one. Find the form you
+have, and the row says what replaces it. The codemods in \`waygraph upgrade\` convert a project ([Updating a project](./migrating)).
 
 ## Deprecated now (generated)
 

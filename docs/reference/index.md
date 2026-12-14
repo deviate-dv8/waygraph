@@ -9,9 +9,10 @@ Every command, setting and variable. To learn a topic, start with the [guides](.
 | [Environment variables](../env) | every `WAYGRAPH_*` variable |
 | [Run log and manifest](./run-log) | the run events, the project manifest |
 | [Pilot](./pilot) | sessions for agents, the session protocol, blind pilot |
-| [The Map](./map) | the folder rules, map packages, moving a freeform project to it |
+| [The Map](./map) | the folder rules, map packages, map packages |
 | [API](../api/) | every export, generated from the source |
-| [Deprecated](../deprecated) | what was removed and what replaces it |
+| [Updating a project](../migrating) | new versions, codemods, moving a freeform layout |
+| [Deprecated and removed](../deprecated) | what was removed and what replaces it |
 | [Developing waygraph](./developing) | working on waygraph itself |
 
 waygraph is not 1.0 yet: a minor version can change syntax. [ROADMAP.md](https://github.com/deviate-dv8/waygraph/blob/main/ROADMAP.md)

@@ -1,6 +1,6 @@
 # Waygraph roadmap
 
-What's next. What shipped is in `git log` (one commit per change) and [docs/deprecated.md](docs/deprecated.md) (every
+What's next. What shipped is in `git log` (one commit per change) and the [deprecated and removed forms](https://deviate-dv8.github.io/waygraph/deprecated) (every
 removed form and its replacement). Not 1.0 yet: a minor version can change syntax.
 
 ## 1.0.0

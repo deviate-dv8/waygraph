@@ -3,6 +3,19 @@
 `waygraph <command> [project]`: the project defaults to the current folder. `waygraph <command> --help` prints that
 command's flags, from the same table the CLI parses, so an unknown flag stops with the reason.
 
+## Which command?
+
+| You want to | Use |
+|---|---|
+| play one flow, fast | `waygraph run` |
+| play every flow as the regression suite | `waygraph test` |
+| watch a flow, or record it for a person | `waygraph demo` (`run --video` records without the overlay) |
+| see the map and runs in a browser | `waygraph studio` |
+| let an agent explore and drive the app | `waygraph auto`, `waygraph pilot` |
+| see what the project resolved to | `waygraph info` |
+| catch mistakes before running | `waygraph check`, `waygraph map` |
+| try waygraph without a project | `waygraph try demo` |
+
 ## Play flows
 
 | Want | Command |
@@ -38,7 +51,7 @@ command's flags, from the same table the CLI parses, so an unknown flag stops wi
 | the HTML report · a trace | `waygraph test report` · `waygraph test show-trace <trace.zip>` |
 | crawl every edge | `waygraph traverse --parallel N --min-edge-coverage 80%` |
 
-More: [Testing](../guides/running).
+More: [Running flows](../guides/running), [Regression and parallel runs](../guides/regression).
 
 ## Explore and drive
 

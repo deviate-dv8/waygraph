@@ -169,17 +169,3 @@ from the sidebar (`open-rest`), inside the app: hoppscotch.io loads once per flo
 | `expect-response-body` | `ExpectedResponseText` (substring, whitespace ignored) |
 
 Not covered yet: other auth types (Basic, API key, OAuth), form/multipart bodies, non-JSON content types.
-
-## Updating an existing project
-
-`npm install waygraph@latest` updates the framework, but the scaffold files copied at `init` stay as they were.
-`waygraph upgrade [project]` compares the project with the scaffold shipped in the installed waygraph and lists
-**new** files, **differing** files and a stale `waygraph` dependency. It is a dry run until you pass `--apply`.
-Only the paths you name are copied (a real project usually deletes parts of the demo), and differing files are
-replaced only with `--overwrite`; `--diff` prints what changed. For example:
-
-```
-waygraph upgrade "src/map/(external)/hoppscotch" src/flows --apply
-```
-
-`waygraph upgrade --skills` refreshes the agent skills in `.agents/skills` to the installed waygraph's (they are waygraph's own text, so it overwrites them). Shared files such as `src/states/*.ts` usually differ too, so review them with `--diff` and merge by hand.
