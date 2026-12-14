@@ -39,7 +39,7 @@ waygraph browser stop <id>               # or --all
 | `status <id>` | the snapshot: where it is, the menu, what the page shows. No side effects |
 | `send <id> "<pick>" [--data '{...}']` | runs one Block (menu index or name), answers with the new snapshot |
 | `reach <id> <Checkpoint> [--data '{...}']` | finds the route and plays it, checking each step lands where its edge says |
-| `read <id> [path] [--where f=v] [--rows a:b]` | what the page shows ([What a page shows](../guides/reads)) |
+| `read <id> [path] [--where f=v] [--rows a:b]` | what the page shows ([What a page shows](../guides/pages#what-it-shows-read)) |
 | `dom <id> [--mode full] [--selector s] [--depth n]` | the accessibility tree (default, small), or a bounded DOM (`truncated: true` when cut) |
 | `trace <id>` | the last 500 Blocks run: name, Checkpoint before and after, their narration |
 | `console <id>` | console and network errors, and coverage gaps (below) |
@@ -85,7 +85,7 @@ In a visible session, the **Coverage** chip (bottom-left; `waygraph pilot covera
 waygraph knows on the page you are looking at, so someone who never reads the code can see what a flow can touch and what is
 missing:
 
-- **green**, labelled with its name and the page it belongs to (`HomeSel.press · page-home`): a selector some Block or page uses, a typed [`sel.*` builder](../guides/blocks#plain-strings-or-typed-builders) included (the session finds its elements through Playwright, since the page can't run Playwright's selector engines); hover the label for the file and line it is written at;
+- **green**, labelled with its name and the page it belongs to (`HomeSel.press · page-home`): a selector some Block or page uses, a typed [`sel.*` builder](../guides/pages#selectors) included (the session finds its elements through Playwright, since the page can't run Playwright's selector engines); hover the label for the file and line it is written at;
 - **green, `page /items/:id`**: a link to a page waygraph has (a page with a param covers every id);
 - **orange, dashed, `not registered`**: a link, button, field or tab nothing registers yet.
 

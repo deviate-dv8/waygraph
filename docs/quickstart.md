@@ -1,116 +1,104 @@
 # Quick start
 
-## Pick a way in
+You need Node 24 or newer. Waygraph uses your own copy of `@playwright/test` (1.40 or newer).
 
-```mermaid
-graph TD
-  Q{what do you want?} -->|just look| T["npx waygraph try demo<br/>(a temp folder)"]
-  Q -->|start a project| I["npx waygraph init my-app<br/>(works offline)"]
-  Q -->|a full example| S["examples/saucedemo<br/>(the live site)"]
-  Q -->|add it to a repo| N["npm install waygraph<br/>@playwright/test"]
+## Just look first
+
+```sh
+npx waygraph try demo
 ```
 
-| Way in | Command | Writes to your folder? |
-|---|---|---|
-| watch a checkout on saucedemo.com, step by step | `npx waygraph try demo` | no |
-| pick Blocks by hand on it | `npx waygraph try auto` (`try auto:cli` in the terminal) | no |
-| a new project | `npx waygraph init my-app` | yes |
-| the full Sauce Demo example | [below](#saucedemo) | yes |
+This plays a checkout on saucedemo.com, step by step, in a temporary folder. Nothing is written to your project.
 
-Needs Node 24+ and `@playwright/test` 1.40+ (a peer dependency: you bring your own).
-
-## A new project
+## Create a project
 
 ```sh
 npx waygraph init my-app
 cd my-app
 npm install
-npx waygraph install     # what the config requires on this machine: the browser, and anything else it names
-npm test                 # passes offline straight away
-npx waygraph studio          # its map, flows and runs in the browser (beta)
+npx waygraph install     # the browser, and anything else the config asks for
+npm test                 # passes offline, straight away
 ```
 
-Then:
+`init` writes a small project with a page, a few flows and their selectors, served from files so it works without a network.
 
-| Try | Command |
-|---|---|
-| watch a flow, step by step | `npm run demo` |
-| the same, by itself | `npm run demo:auto-next` |
-| play every flow as a test | `npx waygraph test --flows` |
-| pick Blocks by hand | `npm run auto` (`npm run auto:cli` in the terminal) |
-| list the flows | `npm run list` |
-| lint Blocks and folders | `npm run check` |
-| Playwright's UI | `npm run test:ui` |
+## What you got
 
-What each file is for: [Your project](./guides/project).
+```text
+my-app/
+├── config/waygraph.config.ts          # base URL, devices, demo and run settings
+├── src/
+│   ├── map/(main)/(app_base)/         # the pages: one folder each
+│   │   └── home/
+│   │       ├── _page.block.ts         # how it opens, what it shows, what you can do
+│   │       ├── _sel.ts                # its selectors
+│   │       └── _methods/              # one action per file
+│   ├── flows/                         # the tests
+│   └── states/                        # shared test data (you may not need it)
+└── tests/                             # plain Playwright specs, for what a flow can't say
+```
 
-## Your first Block and flow
+Open `src/map/(main)/(app_base)/home/_page.block.ts`. A page says how it opens (`url`), what it shows (`read`) and what you can
+do on it (`do`):
 
 ```ts
-import { Engine, MemPage, keys, checkpoint, defineNavBlock, defineMethodBlock, Trait } from "waygraph";
-
-const LoginForm = checkpoint("LoginForm");
-type LoginForm = typeof LoginForm;
-const InventoryPage = checkpoint("InventoryPage");
-type InventoryPage = typeof InventoryPage;
-
-const LoginKeys = keys("login")<{ username: string }>();
-
-const NavLogin = defineNavBlock({
-  name: "nav-login",
-  checkpoint: LoginForm,
-  url: "https://example.com/login",
+export const HomePage = definePageBlock({
+  name: "page-home",
+  checkpoint: "Home",
+  url: HOME_URL,
+  verify: [Trait.text(DemoSel.title, "Hello Waygraph"), Trait.visible(DemoSel.catalog)],
+  read: (ctx) => ({
+    cartCount: ctx.page.number(DemoSel.cartCount),
+    items: ctx.page.list(`${DemoSel.catalog} li.item`, (row) => ({ name: row.text(".name"), inCart: row.visible("button.remove") })),
+  }),
+  do: (self) => ({ addItem: addItem(self), removeItem: removeItem(self), clearCart: clearCart(self) }),
 });
-
-const SubmitLogin = defineMethodBlock({
-  name: "submit-login",
-  from: LoginForm,
-  to: InventoryPage,
-  requires: [LoginKeys.username],
-  async act(page, _input, mem) {
-    await page.getByLabel("Username").fill(mem.get(LoginKeys.username));
-    await page.getByRole("button", { name: "Sign in" }).click();
-  },
-  verify: [Trait.url({ pathname: "/dashboard" })],
-});
-
-const mem = new MemPage();
-mem.set(LoginKeys.username, "alice");
-
-const flow = new Engine({ headless: true }).map().gotoPage(NavLogin).method(SubmitLogin);
-await flow.run(mem);                    // inside a Playwright test: await flow.run(context, mem)
 ```
 
-```mermaid
-graph LR
-  S((start)) -->|nav-login| L[LoginForm] -->|submit-login| D[InventoryPage]
+Then `src/flows/home/cart.flow.ts`. A flow is the page names and what it expects:
+
+```ts
+export const homeCartFlow = engine
+  .map({ title: "Shop: add, remove, clear", labels: ["shop"] })
+  .gotoPage(HomePage)
+  .method(HomePage.do.addItem, { expect: [HomePage.read.cartCount.is(1)] })
+  .method(HomePage.do.removeItem)
+  .method(HomePage.do.addItem)
+  .method(HomePage.do.clearCart);
 ```
 
-In a project the pieces go in their own files (`src/states/`, the page folder, `src/flows/`), and the flow imports
-`engine` from `config/waygraph.config.ts`. [How it works](./how-it-works) explains each part.
-
-## The Sauce Demo example {#saucedemo}
-
-`examples/saucedemo` is a complete project against [saucedemo.com](https://www.saucedemo.com): live tests, demos,
-accounts, reads. It uses the waygraph checkout it lives in, so build that first:
+## Run it
 
 ```sh
-git clone https://github.com/deviate-dv8/waygraph.git
-cd waygraph
-npm install && npm run build
-cd examples/saucedemo
-npm install
-npx waygraph install     # the browser, and the demo's voice (Kokoro, ~350 MB; it says if it can't)
-npm test                 # 15 tests against the live site
-npm run demo             # sign in, then shop
-npm run auto             # pick Blocks by hand
+npx waygraph run homeCartFlow      # headless, pass or fail
+npx waygraph demo homeCartFlow     # a browser, step by step, with captions
+npx waygraph studio                # your pages and flows, drawn, in the browser
 ```
 
-Changed waygraph's source? `npm run build` at the root again; the example picks it up. A tour of its folders:
-[Sauce Demo walkthrough](./saucedemo/).
+[Running flows](/guides/running) says what each command is for.
+
+## Watch it fail
+
+Break something on purpose: in `home/_sel.ts`, change `cartCount` to a selector that matches nothing, then:
+
+```sh
+npx waygraph run homeCartFlow
+```
+
+A failure names the step, what the check wanted, what the page showed and where:
+
+```text
+add-item: check "read(home.cartCount)" didn't pass
+  wanted  1
+  saw     no value for home.cartCount
+  on      /home/index.html ("Hello Waygraph")
+```
+
+Put the selector back and it passes.
 
 ## Next
 
-- [How it works](./how-it-works): Checkpoints, Blocks, flows, one step's phases
-- [Blocks](./guides/blocks) · [Flows](./guides/flows) · [What a page shows](./guides/reads) · [Data](./guides/data)
-- [Demo](./guides/demo): narrate a flow for people to watch
+- [Pages](/guides/pages): the page, line by line
+- [Flows](/guides/flows): the steps and what a step can say
+- [Do I need this?](/need-this): which features your app needs, and which you can ignore
+- [The worked example](/saucedemo/): a bigger project on a live site

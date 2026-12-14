@@ -1,4 +1,4 @@
-# Sauce Demo example
+# Worked example: Sauce Demo
 
 [`examples/saucedemo`](https://github.com/deviate-dv8/waygraph/tree/main/examples/saucedemo) is a complete waygraph
 project against the public [saucedemo.com](https://www.saucedemo.com) store: sign in, browse, cart, checkout. It is

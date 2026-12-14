@@ -46,7 +46,7 @@ export default withMermaid(defineConfig({
     logo: "/favicon.svg",
     nav: [
       { text: "Quick start", link: "/quickstart" },
-      { text: "Guides", link: "/guides/project" },
+      { text: "Guides", link: "/guides/pages" },
       { text: "Reference", link: "/reference/" },
       { text: "API", link: "/api/" },
       { text: "Sauce Demo", link: "/saucedemo/" },
@@ -54,35 +54,41 @@ export default withMermaid(defineConfig({
     ],
 
     sidebar: {
-      "/api/": [{ text: "Back", items: [{ text: "Guides", link: "/guides/project" }, { text: "Reference", link: "/reference/" }] }, ...apiSidebar],
+      "/api/": [{ text: "Back", items: [{ text: "Guides", link: "/guides/pages" }, { text: "Reference", link: "/reference/" }] }, ...apiSidebar],
       "/": [
         {
-          text: "Start",
+          text: "Introduction",
           items: [
-            { text: "Home", link: "/" },
+            { text: "What is Waygraph?", link: "/what-is-waygraph" },
             { text: "Quick start", link: "/quickstart" },
-            { text: "What Waygraph is", link: "/doctrine" },
-            { text: "Page objects and waygraph", link: "/page-objects" },
-            { text: "How it works", link: "/how-it-works" },
-            { text: "Sauce Demo walkthrough", link: "/saucedemo/" },
+            { text: "Do I need this?", link: "/need-this" },
+            { text: "Page object model", link: "/page-objects" },
+            { text: "Worked example", link: "/saucedemo/" },
           ],
         },
         {
-          text: "Guides",
+          text: "Essentials",
           items: [
-            { text: "Your project", link: "/guides/project" },
-            { text: "Blocks", link: "/guides/blocks" },
-            { text: "How a run works", link: "/guides/lifecycle" },
+            { text: "Pages", link: "/guides/pages" },
             { text: "Flows", link: "/guides/flows" },
-            { text: "Read Blocks", link: "/guides/reads" },
-            { text: "Layouts and access", link: "/guides/layouts" },
-            { text: "Split view", link: "/guides/split-view" },
-            { text: "Data", link: "/guides/data" },
+            { text: "Running", link: "/guides/running" },
             { text: "Checks", link: "/guides/checks" },
-            { text: "Demo", link: "/guides/demo" },
-            { text: "Waygraph Studio (beta)", link: "/guides/studio" },
-            { text: "Testing", link: "/guides/testing" },
-            { text: "Agents and exploring", link: "/guides/agents" },
+            { text: "Project layout", link: "/guides/project" },
+          ],
+        },
+        {
+          text: "Going further",
+          items: [
+            { text: "Data and mem", link: "/guides/data" },
+            { text: "Accounts", link: "/guides/accounts" },
+            { text: "Layouts and access", link: "/guides/layouts" },
+            { text: "Preconditions", link: "/guides/preconditions" },
+            { text: "API calls", link: "/guides/api" },
+            { text: "Regression and parallel runs", link: "/guides/regression" },
+            { text: "Split view", link: "/guides/split-view" },
+            { text: "Demo and recording", link: "/guides/demo" },
+            { text: "Waygraph Studio", link: "/guides/studio" },
+            { text: "Agents", link: "/guides/agents" },
             { text: "Mail", link: "/guides/mail" },
           ],
         },
@@ -97,8 +103,8 @@ export default withMermaid(defineConfig({
             { text: "Pilot", link: "/reference/pilot" },
             { text: "The Map", link: "/reference/map" },
             { text: "API", link: "/api/" },
-            { text: "Deprecated", link: "/deprecated" },
-            { text: "Developing waygraph", link: "/reference/developing" },
+            { text: "Migration", link: "/deprecated" },
+            { text: "Contributing", link: "/reference/developing" },
           ],
         },
       ],
@@ -114,7 +120,7 @@ export default withMermaid(defineConfig({
     footer: {
       message:
         `waygraph ${pkg.version} (alpha) · Node ${node}+ · peer <code>@playwright/test</code> ${pkg.peerDependencies["@playwright/test"]} · ` +
-        `syntax may change before 1.0: see <a href="/waygraph/deprecated">what was removed</a>`,
+        `syntax may change before 1.0: see <a href="/waygraph/deprecated">the migration notes</a>`,
       copyright: `${pkg.license} Licensed · © 2026 Deviate-DV8`,
     },
 

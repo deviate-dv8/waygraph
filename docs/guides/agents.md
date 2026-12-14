@@ -40,7 +40,7 @@ npx waygraph browser stop  <id>                # done
 | Command | Answers |
 |---|---|
 | `status`, `send`, `reach` | the Checkpoint, the menu, `read` for the page it landed on, and `mem`: where each key's value came from (`data`, `stub`, `step`) |
-| `read [path] [--where f=v] [--rows a:b]` | what the page shows, all of it or one part ([What a page shows](./reads)) |
+| `read [path] [--where f=v] [--rows a:b]` | what the page shows, all of it or one part ([What a page shows](./pages#what-it-shows-read)) |
 | `dom [--mode full] [--selector s]` | the accessibility tree (small), or the DOM (bounded) |
 | `trace` | the Blocks this session ran and where each landed |
 | `console` | console and network errors, and links or buttons no Block covers yet |

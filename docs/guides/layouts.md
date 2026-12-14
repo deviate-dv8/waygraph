@@ -1,4 +1,8 @@
-# Layouts: a page that covers pages
+# Layouts and access
+
+::: tip You need this when
+several pages share UI (a sidebar, a top bar, a cookie banner), or different people see different things. A site whose pages stand alone doesn't.
+:::
 
 Most apps wrap their pages in shared UI: a sidebar, a top bar, a user menu, a cookie banner. Waygraph has no separate
 layout kind for it. A Page Block can **cover** other pages, as a superstate does in a statechart: what it declares is valid
@@ -35,9 +39,6 @@ export const Dashboard = definePageBlock({
 });
 ```
 
-- **A typo in a page name is caught by `waygraph check`.** `to`, `covers` and `from` take a page's name as a plain string (no import,
-  no cycle, nothing generated). `waygraph check` and `typecheck` scan the project and name a page that no Page Block makes, with
-  the one it probably meant (`names the page "InventoryPag" in its move … did you mean "InventoryPage"?`).
 - `Dashboard.links.documents` is a Nav: `.gotoPage(Dashboard.links.documents)` from any covered page, typed, with
   autocomplete on the link names.
 - `covers: "children"` is every page under the folder (nested shells stack). `covers: ["Documents", "Templates"]` names
@@ -65,7 +66,7 @@ covered page, whichever step is running isn't blocked: when `when` shows, `do` r
 locator handlers, installed per page). The run log gets an `interrupt` event, and the demo's card after the step says
 "Handled on the way: shell: cookies". It is not a step and not a failure; a flow never mentions it.
 
-A page in an iframe says `frame` on its own Page Block (see [Blocks](./blocks#page-blocks)), not on the shell.
+A page in an iframe says `frame` on its own page (see [Pages](./pages#opening-a-page)), not on the shell.
 
 ## Breadcrumbs
 
@@ -89,14 +90,13 @@ export const AddMachineBlock = defineMethodBlock({ name: "add-machine", from: Eq
 ```
 
 - `waygraph test --flows` adds one **access test** per account (`access › planner`, tagged `@access @planner`): signed
-  in as it, each layout shows exactly the links it's given, and each page it isn't given doesn't open. See
-  [Testing](./testing#access-tests).
+  in as it, each layout shows exactly the links it's given, and each page it isn't given doesn't open. 
 - **Say how a page refuses.** A page given to some accounts says what the app shows the others, as Traits:
   `definePageBlock({ for: [Admin], refused: [Trait.url({ pathname: "/403" })] })` (a redirect, a message, content that must be
   gone: `Trait.absent`, or your own Trait). The access test then asserts that refusal on the screen instead of assuming one
   because the page didn't open: a page that renders for the wrong account, or refuses some other way, fails it. Without
   `refused`, the access test only checks that the page doesn't open, and says in its annotations that any failure passes.
-  A flow that tries it on purpose is `.refused(Page, Landing, [Trait…])` ([Flows](./flows#a-negative-case-refused)).
+  A flow that tries it on purpose is [`.refused()`](#refused-a-negative-case).
 - `waygraph check` flags a flow that runs as an account (`map({ as })`) and uses a link, Method or page that account
   isn't given.
 - Waygraph Studio draws a shell once, with a line to each page its links lead to, and can show the map as one account sees
@@ -107,3 +107,24 @@ export const AddMachineBlock = defineMethodBlock({ name: "add-machine", from: Eq
 - On one page: the page's own Page Block (`do`, `read`, `expects`).
 - On many pages, the same: a page that covers them. Never a list of pages on each Nav, and never the same link on each page.
 - Who sees it: `for`, beside what it's about. A role is the accounts that share a `for`.
+
+## Refused: a negative case
+
+A scenario that opens a page it must not reach (an admin screen as a viewer, a signed-out catalogue) says how the app turns it
+away, as Traits, and where the person ends up:
+
+```ts
+export const viewerRefusedFlow = engine
+  .map({ as: Viewer, title: "A viewer can't open the admin screen", labels: ["rbac"] })
+  .refused(Admin, Login, [Trait.url({ pathname: "/login" }), Trait.visible(LoginSel.notice)])
+  .method(Login.do.fillUsername)        // typed, and played, as being on Login from here
+```
+
+- **The Traits define the refusal**, whatever the app does: a redirect (`Trait.url`), a message (`Trait.visible`), content that must
+  be gone (`Trait.absent(AdminSel.heading)`), or your own Trait. Every one must hold.
+- **Nothing is assumed.** The page's own arrival checks don't run, and a thrown error (a timeout, a crash) fails the step. Only a
+  check that was evaluated and held is evidence. An app that renders the page anyway fails the step unless you wrote `Trait.absent` for its content.
+- **Refused in place:** name the same page twice: `.refused(Admin, Admin, [Trait.visible(Sel.denied), Trait.absent(AdminSel.heading)])`.
+- **At least one Trait** is required: a refusal that asserts nothing is not a test.
+- **`waygraph check`** doesn't count a refused step as "using a page the account isn't given", and warns if the account *is* given
+  the page, since the refusal could never be right.

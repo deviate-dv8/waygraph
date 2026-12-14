@@ -1,6 +1,7 @@
 # Checks
 
-Every check answers one of two questions, and each question has one home:
+A check is a **Trait**: one named thing that holds or doesn't (the URL, some text, a read value). Where you put it says which
+question it answers:
 
 | Question | Where it lives | True | Runs |
 |---|---|---|---|
@@ -16,8 +17,6 @@ graph TD
   E -->|any fail| F2[fail: every expectation that didn't hold]
 ```
 
-The checks themselves are **Traits**: one named thing that holds or doesn't. Both homes use them.
-
 ## Built-in Traits
 
 | Trait | Holds when |
@@ -32,7 +31,7 @@ The checks themselves are **Traits**: one named thing that holds or doesn't. Bot
 | `Trait.attribute(sel, "aria-pressed", "true")` | an attribute equals |
 | `Trait.disabled(sel)` / `Trait.enabled(sel)` | the control is disabled / enabled |
 | `Trait.frameVisible` / `frameText` / `frameContains` | the same, inside an iframe |
-| `Key.is(value)` | what the page's [read](./reads) gives for that key (`Page.read.x.is(…)`) equals the value |
+| `Key.is(value)` | what the page's [read](./pages#what-it-shows-read) gives for that key (`Page.read.x.is(…)`) equals the value |
 | `Page.check(why, (read, mem) => boolean)` | a check on everything the page shows, typed: `Lines.check("only marked", ({ rows }) => rows.every(…))`. True or false, or `{ ok, saw }` to say what the page showed. The one primitive for a check a key can't say |
 
 An expected value can come from mem: `Trait.text("#code", (mem) => mem.get(MachineKeys.code))`.
@@ -121,14 +120,6 @@ While they run, the page is read-only: a click, a key press, a navigation or `me
 naming it. If checking needs an action first (reload, open a tab, click to prove nothing opens), that action is a
 Method step, and the expectation reads what it left.
 
-### A failure names its step
-
-A failed check names its step first, then the check, what it wanted and what the page showed:
-`add-to-cart: check "read(catalog.items)" didn't pass`, with `wanted`, `saw` and `on` lines under it. A failure inside a
-step's own action (a click that timed out, a page object's method that threw) names the step the same way, and stays
-the error it was (a Playwright `TimeoutError` is still one): `act of "sign-in" failed: locator.click: Timeout 10000ms
-exceeded.` The run log's `step:error` keeps the error's own text, beside the step's name.
-
 ## Your own Trait
 
 ```ts
@@ -169,5 +160,5 @@ where. The same is data on the run's `step:error` event (`check: { trait, block,
 ## Empty `verify` is a warning
 
 A Method that moves to another Checkpoint with `verify: []`, or an Expect Block with none, passes every run: it checks
-nothing. `waygraph check` warns on it, and on checks in the wrong home (see [Blocks](./blocks#lint-it)). When the next
+nothing. `waygraph check` warns on it, and on checks in the wrong home (see [Blocks](./project)). When the next
 step is what proves it, say so: `// waygraph-ignore: empty-verify`.

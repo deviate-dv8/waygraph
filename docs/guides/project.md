@@ -1,8 +1,8 @@
 # Your project
 
 A waygraph project has one shape. Every project puts the same things in the same places, so a person or an agent who
-knows one project knows where to look in the next. This page is that shape, and the opinions behind it: each comes with
-why, and with what holds you to it.
+knows one project knows where to look in the next. This page is that shape, and the rules behind it: each comes with
+why, and with what enforces it.
 
 `npx waygraph init my-app` makes a small project in this shape that works offline: `npm test` passes as soon as it is
 installed.
@@ -45,7 +45,7 @@ Every page folder uses the same file names. Start one with `waygraph gen page <p
 | File | Holds | Made with |
 |---|---|---|
 | `_page.block.ts` | the page: how it opens (`url`, `from`), what it shows (`read`), what you can do (`do`), what you can expect (`expects`), who can open it (`for`) | `definePageBlock` |
-| `_sel.ts` | every selector this page uses | a plain object of strings, or typed [`sel.*` builders](./blocks#plain-strings-or-typed-builders) |
+| `_sel.ts` | every selector this page uses | a plain object of strings, or typed [`sel.*` builders](./pages#selectors) |
 | `_methods/` | one action per file: fill, click, submit: a function of its page, `(self: PageHandle<"Home">) => self.method({ … })`, listed in the page's `do` | `page.method` |
 | `_expect/` | what a scenario can expect on this page, one per file | `defineExpectBlock` |
 
@@ -71,7 +71,7 @@ Every selector it writes is `"TODO"`: fill them in, and `waygraph check` lists t
 page instead of `_methods/`, `--group "(external)"` picks the map group, `--name RequestDetail` names a page whose path's
 name is awkward (`requests/[id]` is `RequestsId`), `--dry` prints what it would write.
 
-## The opinions
+## The rules
 
 | Opinion | Why | What holds you to it |
 |---|---|---|
@@ -90,7 +90,7 @@ name is awkward (`requests/[id]` is `RequestsId`), `--dry` prints what it would 
 | **No fixed waits, no retry loops, no hand-built demo UI.** | Traits already retry; the demo already narrates | `waygraph check`: a retry loop by hand, hand-written overlay UI |
 | **Nothing is imported for its side effect.** | The tools load Blocks, pages, stubs, accounts and layouts themselves | the tools find them by name and folder |
 
-`waygraph check` only warns; `waygraph map` and TypeScript fail. In CI run all three ([Testing](./testing#in-ci)).
+`waygraph check` only warns; `waygraph map` and TypeScript fail. In CI run all three ([Testing](./running#in-ci)).
 
 ## Imports
 
@@ -137,11 +137,11 @@ labels: ["smoke", { name: "auth", flows: ["src/flows/auth/**"] }, { name: "check
 | add something every page has (a menu, a sidebar) | `covers` and `links` on the `_page.block.ts` of the folder it wraps ([Layouts](./layouts)) |
 | say only some people see it | `for: [Planner]` on it ([Layouts and access](./layouts#who-sees-what-for)) |
 | check a state (disabled button, error shown) | `Page.read.x.is` on the page, or an Expect Block in `_expect/`, in a step's `expect` ([Checks](./checks)) |
-| say what a page shows | its `read` ([What a page shows](./reads)) |
+| say what a page shows | its `read` ([What a page shows](./pages#what-it-shows-read)) |
 | sign in as someone | an account in `src/accounts/`, then `map({ as: Planner })` ([Flows](./flows#accounts)) |
 | string steps together | a file in `src/flows/<page>/`, named for its outcome ([Flows](./flows)) |
 | give a flow data | a mem key, with its fake value if it wants one, in `src/states/*.mem-keys.ts` ([Data](./data)) |
-| run a feature's flows | a label in the config, then `waygraph test --label <it>` ([Testing](./testing#labels)) |
+| run a feature's flows | a label in the config, then `waygraph test --label <it>` ([Testing](./regression)) |
 | see all of it | `waygraph studio` ([Waygraph Studio](./studio)) |
 | keep folders honest | `waygraph map` |
 | reuse a tool's pages in another project | `waygraph map pack <group>` ([The Map](../reference/map#map-packages)) |
@@ -175,27 +175,3 @@ What it can't install, it checks and names at the end (ffmpeg for a voice-over, 
 `npm install waygraph@latest`; `--update` fetches everything again, and `--with-deps` also installs the browsers'
 system packages (Linux CI). Downloads are shared by every project on the machine (`~/.cache/waygraph`,
 `~/.cache/ms-playwright`), and installing one project's browsers never removes another's.
-
-## Keeping it up to date
-
-```sh
-npm install waygraph@latest
-npx waygraph install                                  # what the new version needs (a newer browser, voice model)
-npx waygraph upgrade                                  # dry run: lists new and changed scaffold files
-npx waygraph upgrade "src/map/(external)/hoppscotch" --apply
-npx waygraph upgrade --skills                         # refresh .agents/skills
-npx waygraph upgrade --codemod keys                   # rewrite code a release changed (see Deprecated)
-npx waygraph upgrade --codemod lands                  # `Block as MethodBlock<A, B>` casts -> .method(Block, { lands: B })
-npx waygraph upgrade --codemod ff                     # { ff: true } on step after step -> .ffStart() ... .ffEnd()
-npx waygraph upgrade --codemod chain                  # drops .start() and .end(): the chain is the flow
-npx waygraph upgrade --codemod pages                  # a flow's Block imports -> its pages' Page / Page.do.x
-npx waygraph upgrade --codemod expect                 # Assert Blocks and .assert() steps -> Expect Blocks in each step's expect: [...]
-```
-
-`upgrade` copies only the paths you name, and replaces a file that differs only with `--overwrite`.
-
-## A freeform layout
-
-A small project can skip `src/map/`: any `*.block.ts` anywhere under `src/` is loaded, and a `_layout.block.ts` covers
-the pages in its folder the same way. Freeform gives up what the Map gives (`waygraph map` can't hold folders to addresses), so it's for trying things;
-moving to the Map later only moves files: [migrating](../reference/map#migrating-from-freeform-router-to-waygraph-map).

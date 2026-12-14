@@ -1,7 +1,8 @@
 # Split view
 
-> [!WARNING]
-> **Experimental.** Panes, the stage and `--compare` are new in 0.17: their syntax and look can change in a minor version.
+::: tip You need this when
+a scenario has two sides at once: a planner requests and an admin approves, one person sends and another receives. You don't need it for a flow with one person.
+:::
 
 Some scenarios have two sides: a planner requests a repair and an admin approves it, one person sends a message and
 another receives it, someone signs up while the mail catcher receives the link. A flow with **panes** plays them as one

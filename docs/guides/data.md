@@ -1,180 +1,126 @@
-# Data
+# Data and mem
 
-A run carries its data in **mem**: typed values Blocks read and write by key. A credential, the item being added,
-the link read out of an email.
+::: tip You need this when
+a flow has to remember something between steps (a created record's name, who is signed in), needs credentials or other test data,
+or the app keeps state in memory (a cart, a wizard, a selected row). A site whose pages are the same on every load doesn't.
+:::
+
+A run carries its data in **mem**: typed values that steps read and write by key. A credential, the item being added, the link read
+out of an email.
 
 ```mermaid
 graph LR
   D["--data / --input"] --> M[(mem)]
   S[mem stubs] --> M
   P["--replay runId"] --> M
-  M --> B1[fill-username reads<br/>login.username]
-  B2[extract-email-link writes<br/>mailpit.emailLink] --> M
+  M --> B1[fill-username reads login.username]
+  B2[extract-email-link writes mailpit.emailLink] --> M
 ```
 
-## Declare keys: one namespace, one type
+## Declare keys
 
 ```ts
 // src/states/checkout.mem-keys.ts
-import { keys } from "waygraph";
-
 export const SaucedemoKeys = keys("saucedemo")<{
-  /** Who signs in. */
-  credentials: { username: string; password: string };
-  /** The catalog row add-to-cart acts on. */
-  selectedItem: { id: string; name: string };
+  credentials: { username: string; password: string };   // who signs in
+  selectedItem: { id: string; name: string };            // the row add-to-cart acts on
 }>();
 ```
 
-Each property is a key named `<namespace>.<field>`: `SaucedemoKeys.credentials` is `saucedemo.credentials`, the name
-`--data` and the run log use. Reading it twice gives the same key.
+Each property is a key named `<namespace>.<field>` (`saucedemo.credentials`): the name `--data` and the run log use.
 
-| In a Block | Does |
+| In a Method | Does |
 |---|---|
 | `mem.get(SaucedemoKeys.credentials)` | the value, typed; throws when it isn't set |
-| `mem.has(SaucedemoKeys.credentials)` | whether it is set |
-| `mem.set(SaucedemoKeys.selectedItem, { id, name })` | sets it (type-checked) |
-| `requires: [SaucedemoKeys.credentials]` | the Block needs it from outside the flow |
+| `mem.has(key)` · `mem.set(key, value)` | whether it is set · sets it (type-checked) |
+| `requires: [SaucedemoKeys.credentials]` | the Method needs it from outside the flow |
 
-## `requires`: fail before the browser opens
+A step's `requires` is checked before the browser opens, so a missing credential fails in milliseconds, naming the key. A key an
+earlier step writes isn't in `requires`.
 
-A Block lists the keys a caller must supply in `requires`. Before a tab opens, the run checks every step's `requires`,
-so a missing credential fails in milliseconds, naming the key:
-
-```text
-preflight: MemPage is missing required key(s) before "submit-login" can run: saucedemo.credentials
-```
-
-A key that an earlier step in the same flow writes (the email link) is **not** in `requires`: preflight would reject
-the run before that step could write it.
-
-## Supplying values
+## Give values to a run
 
 | From | How |
 |---|---|
 | the command line | `--data '{"saucedemo.credentials":{"username":"standard_user","password":"secret_sauce"}}'` |
+| a mem stub | the fake value on the key, where it's declared (below) |
 | a flow's input | `--input '{…}'` or `--input @cases.json` |
 | a past run | `--replay <runId>` |
-| a mem stub | the fake value on the key, where it's declared |
-| the flow itself | `.set(key, value)` before the step that reads it ([Flows](./flows#one-block-several-inputs-set)) |
-| code | `new MemPage().set(a, 1).set(b, 2)` before `flow.run(context, mem)` |
+| the flow | `.set(key, value)` before the step that reads it |
+| code | `new MemPage().set(a, 1)` before `flow.run(context, mem)` |
 
-`--data` always wins for a key it covers; a stub fills only what is left.
+`--data` wins for a key it covers; a stub fills only what's left.
 
-## Mem stubs: fake values
+## Stubs
+
+A stub is a fake value that lives on the key:
 
 ```ts
-// src/states/checkout.mem-keys.ts
 export const SaucedemoKeys = keys("saucedemo")<{ credentials: { username: string; password: string } }>({
   credentials: () => ({ username: "standard_user", password: "secret_sauce" }),
 });
 ```
 
-A flow opts in with `map({ memStub: true })`, every flow from an Engine with `new Engine({ memStub: true })` (the
-scaffold's), or one command with `--mem-stub`. A stub fills only what nothing else supplied, and `flow.run()` fills
-them itself, so a spec of your own needs no `seedMemStub`. `run`, `demo`, `test`, `auto`, `pilot` and `traverse` load
-every `*.mem-keys.ts` themselves: no flow imports one.
+A flow opts in with `map({ memStub: true })`, every flow from an Engine with `new Engine({ memStub: true })` (the scaffold does this),
+or one command with `--mem-stub`. Waygraph loads every `*.mem-keys.ts` itself, so no flow imports one.
 
-## Different every run: `unique`
-
-A flow that creates something (a signup, an order) has to pass the second time too. A stub gets `{ unique }`:
-different every run and in every parallel worker, the same for every stub within one run:
+**Different every run: `unique`.** A flow that creates something has to pass the second time too. A stub gets `{ unique }`, different
+every run and every parallel worker, and the same for every stub within one run:
 
 ```ts
-keys("signup")<{ email: string; username: string }>({
-  email: ({ unique }) => `qa+${unique}@example.com`,
-  username: ({ unique }) => `qa-${unique}`,
-});
+keys("signup")<{ email: string }>({ email: ({ unique }) => `qa+${unique}@example.com` });
 ```
 
-`waygraph check` warns when a Block that makes something (named `create-`, `signup-`, `register-`, or an API Block
-that POSTs) requires only keys whose stubs return the same value every time. One key made from `unique` (the
-name of what it makes) is enough: a sign-in token next to it is the same every run by design.
+`waygraph check` warns when a Method that creates something gets the same value every run.
 
 ## Rerun with the same data
 
-Every run records what it was seeded with (a `run:mem` event in `.waygraph/runs/<runId>.jsonl`), however it got
-there: `--data`, a stub, `unique`. Replay it:
-
-```sh
-npx waygraph run signupFlow --replay 3f2a9c1e
-```
-
-A value made new every run (its stub gives a different one each time, like one made from `unique`) is made new
-again: the signup or order it names was made by the first run, and the app would refuse the same one twice. Everything
-else (what `--data` gave, a stub that's always the same) is replayed as it was.
+Every run records what it was seeded with. `waygraph run signupFlow --replay 3f2a9c1e` plays it again with the same values, except those
+made from `unique`, which are made new (the app would refuse the same signup twice).
 
 ## One flow, many cases
 
-A flow that plays the same steps over different data declares its input instead of one export per case:
-
 ```ts
-export const addItemFlow = engine
-  .map({ as: StandardUser, input: SaucedemoKeys.selectedItem, memStub: true })
-  .gotoPage(NavInventoryBlock)
-  .method(AddToCartBlock);
+export const addItemFlow = engine.map({ as: StandardUser, input: SaucedemoKeys.selectedItem, memStub: true })
+  .gotoPage(Inventory)
+  .method(Inventory.do.addToCart);
 ```
 
 ```sh
-npx waygraph run addItemFlow --input '{"id":"sauce-labs-onesie","name":"Sauce Labs Onesie"}'
-npx waygraph run addItemFlow --input @cases/items.json      # an array: the flow once per item
+waygraph run addItemFlow --input '{"id":"sauce-labs-onesie","name":"Sauce Labs Onesie"}'
+waygraph run addItemFlow --input @cases/items.json      # an array: once per item
 ```
 
-In code: `.flow(addItemFlow, { input: item })`.
+## What earlier steps saw: `mem.trail`
 
-## Clean up after yourself
-
-`.finally(Block)` runs after the flow, pass or fail; an API Block is the usual one. A failing cleanup is reported but
-never decides whether the flow passed.
+Each step's page `read` is kept with the run, so a later step, on another page, can ask what an earlier one showed, with no key to
+declare:
 
 ```ts
-engine.map({ memStub: true })
-  .gotoPage(NavSignupBlock)
-  .method(SubmitSignupBlock, { lands: SignedUp })
-  .finally(DeleteTestUserApiBlock);
+.method(Report.do.export, {
+  expect: [Report.check("lists what we made", ({ rows }, mem) => rows.includes(mem.trail.latest(Machines.read.lastCreated) ?? ""))],
+})
 ```
 
-When a rerun can legitimately meet what the last run made, make it an outcome, not a failure: the create Block lands
-on `Created` or `AlreadyExists`, and the flow follows the one it's about.
+`mem.trail.latest(key)` and `first(key)` give the newest or first value any step saw; `at(step, key)`, `all(key)` and `changed(key)`
+give more. It's typed by the page's read keys.
 
 ## States: what the application is
 
-A key is a **state** when its namespace declares it with `state(initial)`: a boolean (signed in) or one of a few words (a role)
-the map can reason about. Same file, same autocomplete, same `--data` and run log as any key:
+A key is a **state** when it is declared with `state(initial)`: a boolean (signed in) or one of a few words (a role). A page
+`needs` states to be reachable; a Method or link `sets` them when it lands:
 
 ```ts
-export const SaucedemoKeys = keys("saucedemo")<{ credentials: { username: string; password: string }; signedIn: boolean }>({
-  signedIn: state(false),   // false until something sets it
-});
-```
-
-A word state is `role: state("guest")`; a page needs one with a pair (`needs: [Keys.role, "admin"]` beside `needs: [Keys.signedIn]`) and a move sets it the same way (`sets: [[Keys.role, "admin"]]`). A page **`needs`** states to be reachable, and a Method or a link **`sets`** them when it lands:
-
-```ts
-definePageBlock({ checkpoint: "InventoryPage", needs: [SaucedemoKeys.signedIn], … })        // a shell's `needs` covers every page it covers
-self.method({ name: "submit-login", to: ["InventoryPage", "LoginPage"],
-  sets: (landed) => (landed.__state === "InventoryPage" ? [[SaucedemoKeys.signedIn, true]] : []) })   // by where it landed
+signedIn: state(false)                                                   // in the keys
+definePageBlock({ checkpoint: "InventoryPage", needs: [SaucedemoKeys.signedIn], … })
 self.link({ to: "LoginPage", click: MenuSel.logout, sets: [[SaucedemoKeys.signedIn, false]] })
 ```
 
-In a flow with panes, each pane's person has their own states: the account a pane is signed in as brings its states to that pane only, so one signed in is not the other signed in. An account sets the states it brings in its `mem` (`m.set(SaucedemoKeys.signedIn, true)`), because a flow `as` it skips the
-login steps. A run applies `sets` after the step lands, records each change as a `step:state` event, then checks the page it landed on:
-opening a page that needs `signedIn` while signed out fails the step, naming the state. `waygraph check` walks each flow's steps with the states they set and names a step that lands on a page whose state the flow isn't in, before anything runs (each pane is its own person with its own states). The manifest lists `states`, each page's `needs`
-(its own and its shells') and each move's `sets`, and Waygraph Studio draws the lock on a page and a switch per state that dims what
-is out of reach.
+A run applies `sets` after a step lands and checks the page it landed on: opening a page that needs `signedIn` while signed out fails
+the step, naming the state. `waygraph check` walks each flow and names a step that lands on a page whose state the flow isn't in,
+before anything runs. In a flow with panes each person has their own states. Studio draws a lock on a page and a switch per state.
 
-## Mem is not what the page shows
+## Mem is not what a page shows
 
-Mem is what a flow is **given** or carries forward. What the page **shows** (the cart count, the rows of a table) is
-the page's [`read`](./reads): read from the page each time, never stored as a stub.
-
-## Upgrading from `key()`
-
-`key()`, `keyGroup()` and `mem.set(Key(value))` were removed in 0.16.7.
-
-```sh
-npx waygraph upgrade --codemod keys
-```
-
-rewrites every declaration into namespaces and every use, and lists the names it can't convert (a name that isn't
-`<namespace>.<field>`). See [Deprecated](../deprecated).
+Mem is what a flow is **given** or carries forward. What a page **shows** (the cart count, the rows of a table) is the page's
+`read`, read from the page each time. Never store it as a stub.

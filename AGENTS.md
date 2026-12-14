@@ -2,7 +2,7 @@
 
 waygraph is an opinionated Playwright, testing first: Blocks move between Checkpoints, `map()` chains Blocks into a
 Flow, and the engine plays it (`waygraph run`, or `waygraph demo` with the overlay around each step). Every change is
-held to `docs/doctrine.md`: does it make flows read more like the scenario, and Blocks more reusable?
+held to `docs/reference/developing.md` ("Adding a feature"): does it make flows read more like the scenario, and Blocks more reusable?
 
 ## Read first
 
@@ -20,7 +20,7 @@ Add the feature where the folder it belongs to already is, and touch only the fi
 reshape a layer: if the code you need isn't where the table says, say so before moving it. Never mix a move with an edit.
 
 1. **Place it.** Find the row for what you add (a Block kind, a flow setting, a CLI command, an error, a `WAYGRAPH_*`
-   variable, a Studio page). It lists the files; add to them, in the style around them. Read `docs/doctrine.md`'s question:
+   variable, a Studio page). It lists the files; add to them, in the style around them. Read `docs/reference/developing.md` ("Adding a feature")'s question:
    does it make flows read more like the scenario, and Blocks more reusable?
 2. **Build it** with the types doing the work (no `any`, no `x!` in `src/engine/`), one way to write it, no alias beside an old
    form (breaking is fine until 1.0.0; a removed form gets a row in `docs/deprecated.md`'s source and a codemod when one is

@@ -79,6 +79,13 @@ a duplicate-Playwright-installation error).
 
 ## Adding a feature
 
+Waygraph is testing first, so every change answers two questions before anything else:
+
+1. Does it make a flow read more like the scenario? A person reading it should see the steps and what each one expects, not selectors, waits or plumbing.
+2. Does it make Blocks more reusable? One action, written once, used by every flow that needs it, and true wherever it is used.
+
+A feature that serves a demo, an agent or automation but makes tests harder to read or Blocks harder to reuse is the wrong shape for it. Find another shape.
+
 One feature is one change: the code in the files its kind of feature lives in, a test, and the docs, skills, example and
 ROADMAP with it. `AGENTS.md` ("Development cycle") has the steps in order and `src/ARCHITECTURE.md` ("What a feature touches")
 lists, per kind of feature (a Block kind, a flow setting, a CLI command, a check, a Studio page, …), which files to edit,
