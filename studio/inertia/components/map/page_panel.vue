@@ -239,7 +239,7 @@ const where = (b: ManifestBlock, list: BlockList) =>
         <p
           v-for="url in props.urls"
           :key="url"
-          class="truncate font-mono text-xs text-(--color-sketch-600) dark:text-(--color-sketch-300)"
+          class="truncate font-mono text-xs text-(--color-waygraph-600) dark:text-(--color-waygraph-300)"
           :title="url"
         >
           {{ url }}

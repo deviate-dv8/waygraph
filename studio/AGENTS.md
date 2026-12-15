@@ -45,7 +45,7 @@ must also stop a flow it's playing.
 
 - The look is hand-drawn on paper: shapes are rough.js (`SketchBox`, `sketchPath`), the canvas font is Kalam
   (`font-hand`), panels are `.island`s. Colours are the variables in `inertia/css/app.css` (`--ink`, `--paper`,
-  `--pass`, ...), set for light and dark; the accent is `sketch-*`. rough.js can't take CSS variables, so a shape is
+  `--pass`, ...), set for light and dark; the accent is `waygraph-*` (blue, from `inertia/css/tokens.css`, which Storybook reads too). rough.js can't take CSS variables, so a shape is
   drawn in marker colours and coloured with `style`.
 - Icons are Lucide through Nuxt UI (`i-lucide-*`), bundled at build time.
 - The repo's rules for commits and processes apply (`../AGENTS.md`): commit locally, never push unless asked, leave no

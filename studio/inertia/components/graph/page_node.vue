@@ -40,7 +40,7 @@ const props = defineProps<{
   <SketchBox
     :seed="props.data.label"
     :shape="props.data.start ? 'stadium' : 'rect'"
-    :stroke="props.data.selected || props.data.here ? 'var(--color-sketch-500)' : 'var(--ink)'"
+    :stroke="props.data.selected || props.data.here ? 'var(--color-waygraph-500)' : 'var(--ink)'"
     :fill="
       props.data.selected
         ? 'var(--hatch-selected)'
@@ -73,7 +73,7 @@ const props = defineProps<{
       </span>
       <span
         v-if="props.data.here"
-        class="mb-1 rounded-full bg-(--color-sketch-500) px-2 py-0.5 text-[10px] font-semibold text-white"
+        class="mb-1 rounded-full bg-(--color-waygraph-500) px-2 py-0.5 text-[10px] font-semibold text-white"
         >you are here</span
       >
       <span class="font-hand text-lg leading-tight break-all text-(--ink)">{{
@@ -81,7 +81,7 @@ const props = defineProps<{
       }}</span>
       <span
         v-if="props.data.url && !props.data.start"
-        class="mt-0.5 max-w-full truncate font-mono text-[11px] text-(--color-sketch-600) dark:text-(--color-sketch-300)"
+        class="mt-0.5 max-w-full truncate font-mono text-[11px] text-(--color-waygraph-600) dark:text-(--color-waygraph-300)"
         :title="props.data.url"
       >
         {{ props.data.url }}
@@ -133,7 +133,7 @@ const props = defineProps<{
             class="rounded border px-1 font-mono text-[10px] leading-4"
             :class="
               f.state
-                ? 'border-(--color-sketch-300) bg-(--color-sketch-50) text-(--color-sketch-700) dark:border-(--color-sketch-700) dark:bg-(--color-sketch-950) dark:text-(--color-sketch-200)'
+                ? 'border-(--color-waygraph-300) bg-(--color-waygraph-50) text-(--color-waygraph-700) dark:border-(--color-waygraph-700) dark:bg-(--color-waygraph-950) dark:text-(--color-waygraph-200)'
                 : 'border-(--island-line) text-(--ink-soft)'
             "
             :title="

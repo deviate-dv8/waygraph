@@ -75,13 +75,13 @@ onBeforeUnmount(() => pending?.abort())
       :data-line="line.n"
       :class="
         line.n === props.active
-          ? 'bg-(--color-sketch-200) dark:bg-(--color-sketch-900)'
+          ? 'bg-(--color-waygraph-200) dark:bg-(--color-waygraph-900)'
           : playedAt(line.n)
             ? playedAt(line.n)?.ok
               ? 'bg-(--pass)/15'
               : 'bg-(--fail)/15'
             : line.n === props.mark
-              ? 'bg-(--color-sketch-100) dark:bg-(--color-sketch-950)'
+              ? 'bg-(--color-waygraph-100) dark:bg-(--color-waygraph-950)'
               : ''
       "
     ><span class="w-10 shrink-0 pr-3 text-right text-(--ink-soft) select-none opacity-60">{{ line.n }}</span><span class="pr-3"><span

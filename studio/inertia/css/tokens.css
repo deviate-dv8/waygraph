@@ -1,0 +1,57 @@
+/* Waygraph Studio's colours, light and dark: one plain file, also read by Storybook (stories/studio.stories.ts). */
+
+/* Waygraph blue: the overlay's system blue (#007aff) as a full scale. */
+:root {
+  --wg-blue-50: #eef6ff;
+  --wg-blue-100: #d9eaff;
+  --wg-blue-200: #b8d8ff;
+  --wg-blue-300: #85bcff;
+  --wg-blue-400: #4a9bff;
+  --wg-blue-500: #007aff;
+  --wg-blue-600: #0062d6;
+  --wg-blue-700: #004fad;
+  --wg-blue-800: #003f87;
+  --wg-blue-900: #00316b;
+  --wg-blue-950: #001f45;
+
+  /* The canvas: paper, ink and the dot grid. */
+  --paper: #ffffff;
+  --ink: #1c1c1e;
+  --ink-soft: #5c616b;
+  --dot: #d6dae1;
+  --island: #ffffff;
+  --island-line: #e6e9ee;
+  --pass: #28a745;
+  --fail: #e5382e;
+  --run: #f08c00;
+  /* A shape's hatching: the start of the map, the selected page or step. */
+  --hatch-start: var(--wg-blue-200);
+  --hatch-selected: var(--wg-blue-300);
+  /* Code: keywords, strings, comments, names, numbers. */
+  --code-kwd: #c2255c;
+  --code-str: #2f7d32;
+  --code-cmnt: #868c96;
+  --code-func: #0a6cff;
+  --code-num: #b35c00;
+  --code-type: #00838f;
+}
+
+.dark {
+  --paper: #121315;
+  --ink: #e6e8ec;
+  --ink-soft: #a1a7b3;
+  --dot: #2a2d33;
+  --island: #1f2125;
+  --island-line: #2c2f36;
+  --pass: #3fc15a;
+  --fail: #ff6b63;
+  --run: #ffa94d;
+  --hatch-start: color-mix(in srgb, var(--wg-blue-400) 45%, transparent);
+  --hatch-selected: color-mix(in srgb, var(--wg-blue-400) 70%, transparent);
+  --code-kwd: #f06595;
+  --code-str: #9ad18b;
+  --code-cmnt: #7b8190;
+  --code-func: #6cb0ff;
+  --code-num: #f0b46a;
+  --code-type: #6fd3dc;
+}

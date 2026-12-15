@@ -9,7 +9,7 @@ export default defineConfig({
     // Nuxt UI, with Inertia's router for its links; the theme's colours are in inertia/css/app.css.
     ui({
       router: 'inertia',
-      ui: { colors: { primary: 'sketch', neutral: 'stone' } },
+      ui: { colors: { primary: 'waygraph', neutral: 'slate' } },
       // Icons are bundled from the installed collections (scanned in the source: components and the .ts lists that name
       // icons, like lib/pages.ts), never fetched at run time.
       icon: { clientBundle: { scan: { globInclude: ['inertia/**/*.vue', 'inertia/**/*.ts'] } } },

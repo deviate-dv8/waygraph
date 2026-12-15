@@ -20,7 +20,7 @@ const selectShell = inject<(id: string) => void>('selectShell', () => {})
     class="flex w-max max-w-[24rem] flex-wrap items-center gap-1.5 rounded-lg border px-2 py-1"
     :class="
       props.data.selected
-        ? 'border-(--color-sketch-500) bg-(--paper)'
+        ? 'border-(--color-waygraph-500) bg-(--paper)'
         : 'border-(--island-line) bg-(--paper)'
     "
   >

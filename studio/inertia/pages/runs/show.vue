@@ -327,7 +327,7 @@ watch(activeLine, async (n) => {
               :href="step.url"
               target="_blank"
               rel="noreferrer"
-              class="font-mono break-all text-(--color-sketch-600) hover:underline dark:text-(--color-sketch-300)"
+              class="font-mono break-all text-(--color-waygraph-600) hover:underline dark:text-(--color-waygraph-300)"
               >{{ step.url }}</a
             >
           </p>

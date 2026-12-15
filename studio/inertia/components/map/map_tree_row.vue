@@ -42,7 +42,9 @@ const matches = computed(
     <div
       class="group flex items-center gap-1.5 rounded px-1 py-0.5 text-xs hover:bg-(--island-line)"
       :class="
-        props.selected === props.id ? 'bg-(--color-sketch-100) dark:bg-(--color-sketch-900)' : ''
+        props.selected === props.id
+          ? 'bg-(--color-waygraph-100) dark:bg-(--color-waygraph-900)'
+          : ''
       "
       :style="{ paddingLeft: `${props.depth * 12 + 4}px` }"
     >

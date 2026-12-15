@@ -8,7 +8,7 @@ const props = defineProps<{ data: { width: number; height: number; selected?: bo
     class="pointer-events-none rounded-2xl border-2 border-dashed"
     :class="
       props.data.selected
-        ? 'border-(--color-sketch-500) bg-(--hatch-selected)'
+        ? 'border-(--color-waygraph-500) bg-(--hatch-selected)'
         : 'border-(--island-line) bg-[color-mix(in_oklab,var(--ink)_5%,transparent)]'
     "
     :style="{ width: `${props.data.width}px`, height: `${props.data.height}px` }"

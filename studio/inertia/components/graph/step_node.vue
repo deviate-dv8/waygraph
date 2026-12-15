@@ -42,7 +42,7 @@ const stroke = () =>
     : props.data.status === 'passed'
       ? 'var(--pass)'
       : props.data.selected
-        ? 'var(--color-sketch-500)'
+        ? 'var(--color-waygraph-500)'
         : 'var(--ink)'
 </script>
 
@@ -74,7 +74,7 @@ const stroke = () =>
       </p>
       <p
         v-if="props.data.url"
-        class="mt-0.5 truncate font-mono text-[11px] text-(--color-sketch-600) dark:text-(--color-sketch-300)"
+        class="mt-0.5 truncate font-mono text-[11px] text-(--color-waygraph-600) dark:text-(--color-waygraph-300)"
         :title="props.data.url"
       >
         {{ props.data.url }}
@@ -87,7 +87,7 @@ const stroke = () =>
         class="mt-2 space-y-0.5 border-t border-dashed border-(--island-line) pt-2"
       >
         <li v-for="(e, i) in props.data.expects" :key="i" class="flex gap-1 text-xs">
-          <span class="text-(--color-sketch-500)">expects</span>
+          <span class="text-(--color-waygraph-500)">expects</span>
           <span class="line-clamp-2">{{ e }}</span>
         </li>
       </ul>

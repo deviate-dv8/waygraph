@@ -100,7 +100,8 @@ import { KIND_MEANING, MOVE_KINDS, kindColor, kindIcon } from '~/lib/kinds'
           screenshot
         </li>
         <li class="flex items-center gap-2">
-          <span class="font-mono text-xs text-(--color-sketch-600) dark:text-(--color-sketch-300)"
+          <span
+            class="font-mono text-xs text-(--color-waygraph-600) dark:text-(--color-waygraph-300)"
             >/auth/login</span
           >
           its address
@@ -118,7 +119,7 @@ import { KIND_MEANING, MOVE_KINDS, kindColor, kindIcon } from '~/lib/kinds'
         <li class="flex flex-wrap items-center gap-1.5">
           <span class="rounded border border-(--island-line) px-1.5 font-mono text-xs">email</span>
           <span
-            class="rounded border border-(--color-sketch-300) bg-(--color-sketch-100) px-1.5 font-mono text-xs text-(--color-sketch-700) dark:bg-(--color-sketch-900) dark:text-(--color-sketch-200)"
+            class="rounded border border-(--color-waygraph-300) bg-(--color-waygraph-100) px-1.5 font-mono text-xs text-(--color-waygraph-700) dark:bg-(--color-waygraph-900) dark:text-(--color-waygraph-200)"
             >linkSent</span
           >
           what it shows (its Read Block); highlighted, the yes/no states it can be in

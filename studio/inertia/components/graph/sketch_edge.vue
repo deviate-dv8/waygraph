@@ -178,7 +178,7 @@ const color = computed(() =>
     : props.data?.status === 'passed'
       ? 'var(--pass)'
       : props.data?.highlighted
-        ? 'var(--color-sketch-500)'
+        ? 'var(--color-waygraph-500)'
         : 'var(--ink-soft)'
 )
 

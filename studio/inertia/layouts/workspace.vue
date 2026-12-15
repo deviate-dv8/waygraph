@@ -83,7 +83,7 @@ watch(
             class="flex w-13 flex-col items-center gap-0.5 rounded-md py-1.5 text-[11px]"
             :class="
               section.active
-                ? 'bg-(--color-sketch-100) text-(--color-sketch-700) dark:bg-(--color-sketch-900) dark:text-(--color-sketch-200)'
+                ? 'bg-(--color-waygraph-100) text-(--color-waygraph-700) dark:bg-(--color-waygraph-900) dark:text-(--color-waygraph-200)'
                 : 'text-(--ink-soft) hover:bg-(--island-line) hover:text-(--ink)'
             "
             :aria-current="section.active ? 'page' : undefined"

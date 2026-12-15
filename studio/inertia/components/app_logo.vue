@@ -23,7 +23,7 @@ const route = sketchPath('M 9 12 Q 16 4 24 12 T 38 12', {
         :d="p.d"
         fill="none"
         :stroke-width="p.strokeWidth"
-        style="stroke: var(--color-sketch-500)"
+        style="stroke: var(--color-waygraph-500)"
       />
       <g v-for="(s, i) in stops" :key="i" :transform="`translate(${s.x - 4.5}, ${7.5})`">
         <path

@@ -9,6 +9,6 @@ import { Link } from '@adonisjs/inertia/vue'
     <p class="text-(--ink-soft)">
       The server couldn't answer that. The terminal running Waygraph Studio has the details.
     </p>
-    <Link route="map" class="text-(--color-sketch-500) hover:underline">Back to the map</Link>
+    <Link route="map" class="text-(--color-waygraph-500) hover:underline">Back to the map</Link>
   </PaperLayout>
 </template>

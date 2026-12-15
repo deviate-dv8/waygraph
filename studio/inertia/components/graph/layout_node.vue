@@ -15,7 +15,7 @@ const props = defineProps<{
   <SketchBox
     :seed="props.data.label"
     shape="subroutine"
-    :stroke="props.data.selected ? 'var(--color-sketch-500)' : 'var(--ink)'"
+    :stroke="props.data.selected ? 'var(--color-waygraph-500)' : 'var(--ink)'"
     :fill="props.data.selected ? 'var(--hatch-selected)' : 'transparent'"
     :stroke-width="props.data.selected ? 2.2 : 1.4"
     class="cursor-pointer bg-(--paper)"
