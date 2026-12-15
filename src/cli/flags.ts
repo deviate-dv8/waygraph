@@ -13,7 +13,7 @@ import { chainSegments } from "../runner/plan/spec.js";
 // CLI plumbing - run flags (flags beat WAYGRAPH_* env)
 // ---------------------------------------------------------------------------
 
-interface RunFlags {
+export interface RunFlags {
   step?: boolean;
   autoplay?: boolean;
   /** demo only: --auto-next + --video (+ step). */
@@ -51,6 +51,12 @@ interface RunFlags {
   sharedSession?: boolean;
   /** Flow/chain spec from --blocks <spec>. */
   blocks?: string;
+  /** A one-off run of pages and Methods, no flow file (--steps "Login, Login.do.fillUsername"). */
+  steps?: string;
+  /** The account a --steps run signs in as first (--as). */
+  as?: string;
+  /** Keep a --steps run's steps under this name, to play again (--steps @name) or promote to a flow. */
+  save?: string;
   /** Run or demo every flow with one of these labels (--label a,b). */
   label?: string;
   /** auto path-find: --blocks <fromCheckpoint> <toCheckpoint>. */
@@ -105,6 +111,9 @@ type HelpFor = "demo" | "run" | "session";
 export const RUN_OPTIONS = {
   "blocks": { type: "string", value: "<flow|file|spec>", help: "Flow export, .flow.ts path or \"a then b\" chain; auto: <From> <To> Checkpoints", for: ["demo", "run"] },
   "data": { type: "string", value: "'{...}'", help: "Mem seed JSON, keys by name (or inline flow({...})); a session also takes it on send / reach", for: ["demo", "run", "session"] },
+  "steps": { type: "string", value: "\"Page, Page.do.method(args), …\"", help: "A one-off: a page to open, then Methods of pages, comma separated: no flow file to write", for: ["demo", "run"] },
+  "save": { type: "string", value: "<name>", help: "With --steps: keep the steps (in .waygraph/, not the repo) to play again with --steps @<name> or turn into a flow with waygraph scratch promote", for: ["demo", "run"] },
+  "as": { type: "string", value: "<account>", help: "With --steps: start signed in as this account (an account of src/accounts/)", for: ["demo", "run"] },
   "label": { type: "string", value: "a,b", help: "Every flow with one of these labels, one after another, each in its own browser (and its own video): no spec needed; a failed flow doesn't stop the rest", for: ["demo", "run"] },
   "mem-stub": { type: "boolean", help: "Fill any requires key --data didn't cover from registerMemStub's registry", for: ["demo", "run"] },
   "no-expect": { type: "boolean", help: "Skip every expectation (expect: [...]): each step's verify only", for: ["demo", "run"] },
@@ -233,6 +242,9 @@ export function parseRunFlags(argv: string[], command: string): RunFlags {
   if (v.split !== undefined) out.split = v.split;
   if (v["video-panes"]) out.videoPanes = true;
   if (v.compare !== undefined) out.compare = v.compare;
+  if (v.steps !== undefined) out.steps = v.steps;
+  if (v.as !== undefined) out.as = v.as;
+  if (v.save !== undefined) out.save = v.save;
   if (v["no-voice"]) out.noVoice = true;
   return out;
 }
@@ -311,6 +323,7 @@ export function applyRunFlags(flags: RunFlags, opts?: { allowAutoPlayVideo?: boo
     }
     setEnv("WAYGRAPH_SPLIT", flags.split);
   }
+  if (flags.as !== undefined) setEnv("WAYGRAPH_AS", flags.as);
   if (flags.videoPanes) setEnv("WAYGRAPH_VIDEO_PANES", "1");
   if (flags.compare !== undefined) {
     if (!/^(as|device|config)=[^,]+,[^,]+$/.test(flags.compare)) {
@@ -406,9 +419,6 @@ export function resolveProjectDir(flags: RunFlags, fallbackIndex = 0): string {
 }
 
 
-export function resolveSpec(flags: RunFlags): string | undefined {
-  return flags.blocks ?? flags.positionals[0];
-}
 
 
 /** `shop.flow.ts` / `src/flows/cart-bulk.flow.ts` / absolute path — not a Checkpoint or export id. */

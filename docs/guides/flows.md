@@ -102,7 +102,7 @@ Give a part a name and Studio draws its steps as one folded block (click it to o
 it. The same part twice is two groups. A long flow reads as a handful of blocks:
 
 ```ts
-export const signInAsShopper = steps("Sign in as the shopper", Login, (m) =>
+export const signInAsShopper = steps("Sign in as the shopper", Login.checkpoint, (m) =>
   m.method(Login.do.fillUsername).method(Login.do.fillPassword).method(Login.do.submitLogin, { lands: Inventory.checkpoint }),
 );
 ```

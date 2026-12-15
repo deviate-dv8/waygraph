@@ -41,6 +41,14 @@ next agent. A person may do a one-off by hand; that is not a pattern to copy.
 When waygraph can't do what the task needs, stop and say so: what you needed, what is missing, and the smallest thing that would
 let a Block or flow do it. A gap reported is fixed once; a gap worked around is copied into every project.
 
+## One-offs are not flows
+
+Don't write a `.flow.ts` to look at something, reproduce a bug or check one thing: that bloats the repo with flows nobody reruns.
+
+1. `waygraph context`: the pages with their moves, the accounts, and the flows that already exist. Reuse or extend a flow before writing another.
+2. A one-off is `waygraph run --steps "Page, Page.do.move, Page.do.other(\"arg\")" [--as <account>] [--mem-stub]` (`demo` to watch). `--save <name>` keeps it in `.waygraph/`, not the repo.
+3. A flow is a scenario someone will rerun: `waygraph scratch promote <name> --title … --description … --label …` (or `waygraph gen flow`), in `src/flows/<page>/`. `waygraph check` names two flows that play the same steps; keep one.
+
 ## Rules
 
 1. **One distinct action per Block.** Fill and submit are two Methods (`fill-username`, `fill-password`, `submit-login`), never

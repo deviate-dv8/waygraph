@@ -179,6 +179,12 @@ export async function checkCase(args: string[]): Promise<void> {
       if (undescribed.length && undescribed.length < manifest.flows.length) {
         console.log(`waygraph check: ${undescribed.length} flow${undescribed.length === 1 ? "" : "s"} without a description (map({ title, description, labels })): ${undescribed.slice(0, 5).map((f) => f.exportName).join(", ")}${undescribed.length > 5 ? ", …" : ""}`);
       }
+      // Two flows that play the same steps for the same expectations are one flow written twice (often a one-off kept): keep one.
+      const same = new Map<string, string[]>();
+      for (const f of manifest.flows) same.set(JSON.stringify([f.steps, f.stepExpects, f.settings.memStub ?? false]), [...(same.get(JSON.stringify([f.steps, f.stepExpects, f.settings.memStub ?? false])) ?? []), f.exportName]);
+      for (const names of same.values()) {
+        if (names.length > 1) console.warn(`waygraph check: ${names.join(" and ")} play the same steps with the same expectations: keep one (a one-off belongs in \`waygraph run --steps\`, not a flow)`);
+      }
       const labels = normalizeLabels((await loadWaygraphConfig(proj))?.labels);
       for (const label of emptyLabels(labels, manifest.flows)) {
         console.warn(`waygraph check: label ${label} is declared but no flow carries it (${(labels[label] ?? []).join(", ") || "no patterns"}) - a typo, or the flows moved`);

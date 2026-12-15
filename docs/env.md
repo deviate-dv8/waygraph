@@ -45,6 +45,7 @@ This page is generated from `src/engine/env.ts` (`npm run docs:api`).
 | `WAYGRAPH_DEMO_PACE` | Default pace for every demo step (the config's demo.pace) |
 | `WAYGRAPH_PACE_SPEEDS` | JSON of pace multipliers, e.g. {"fast":0.5} |
 | `WAYGRAPH_FAST_BLOCKS` | Comma-separated Block names that skip the demo's added dwell |
+| `WAYGRAPH_AS` | The account a one-off run (--steps) signs in as first (--as) |
 | `WAYGRAPH_COMPARE` | Play the flow twice side by side and say where they differ: as=a,b \| device=a,b \| config=a,b (--compare) |
 | `WAYGRAPH_SPLIT` | How a flow with panes is shown in a demo or video: stage (side by side in one window, the default) or windows (--split) |
 | `WAYGRAPH_VIDEO_PANES` | 1 also records each pane of a flow with panes, at full frame rate (--video-panes) |

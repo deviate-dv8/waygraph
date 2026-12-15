@@ -87,6 +87,29 @@ save-machine: check "text-equals(.toast, "Saved")" didn't pass
   on      /equipment/new ("Add equipment")
 ```
 
+## A one-off, without a flow
+
+To look at something, reproduce a bug or check one thing, you don't write a flow: play a page's steps from the command line.
+
+```sh
+waygraph context                                     # the pages, their moves, the accounts and the flows there already
+waygraph run --steps "Inventory, Inventory.do.addToCart, Cart" --as standard-user --mem-stub
+waygraph run --steps 'Registry, Registry.do.fillSearch("MCH-0111")'      # a Method with arguments
+waygraph demo --steps "Login, Login.do.fillUsername"                     # watch it
+```
+
+The first name is the page to open, each later one a Method of a page, comma separated. It plays like a flow (a run log, a failure screenshot, an entry in Studio), and a name that isn't there says what the page has. `--as` starts signed in as an account.
+
+A one-off worth another go is kept outside the repo, and turned into a flow only when it earns one:
+
+```sh
+waygraph run --steps "Inventory, Inventory.do.addToCart" --as standard-user --save add-one   # kept in .waygraph/, not the repo
+waygraph run --steps @add-one                                                            # again
+waygraph scratch promote add-one --title "Add one item" --description "Adds an item to the cart." --label cart
+```
+
+`promote` writes `src/flows/<page>/add-one.flow.ts` and asks for what a flow has to say about itself. `waygraph check` names two flows that play the same steps.
+
 ## Before the first step
 
 Waygraph loads your project, plans the flow, and checks every key a step requires is supplied (a missing one fails before the

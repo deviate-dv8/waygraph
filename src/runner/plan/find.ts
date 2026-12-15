@@ -8,6 +8,8 @@ import type { Flow } from "../../engine/flow/flow.js";
 import type { Checkpoint } from "../../engine/checkpoint/checkpoint.js";
 
 export interface FoundBlock {
+  /** A Method that takes arguments (`Registry.do.fillSearch("MCH-1")`) was called with the segment's payload: it isn't mem. */
+  argsUsed?: boolean;
   block: AnyBlock;
   exportName: string;
   file: string;
@@ -32,7 +34,7 @@ async function* importEach(projectDir: string, files: readonly string[]): AsyncG
   }
 }
 
-export async function findBlock(projectDir: string, ref: string): Promise<FoundBlock> {
+export async function findBlock(projectDir: string, ref: string, payload?: string): Promise<FoundBlock> {
   const files = [...walkDir(projectDir, /\.block\.ts$/), ...installedMapPackages(projectDir).flatMap(mapPackageBlockFiles)];
   const byRuntimeName: FoundBlock[] = [];
   for await (const { file, mod } of importEach(projectDir, files)) {
@@ -46,6 +48,8 @@ export async function findBlock(projectDir: string, ref: string): Promise<FoundB
       if (exported.name === ref) byRuntimeName.push({ block: exported, exportName, file });
     }
   }
+  const inPage = ref.includes(".") ? await findInPage(files, projectDir, ref, payload) : undefined;
+  if (inPage) return inPage;
   if (byRuntimeName.length === 1) return byRuntimeName[0]!;
   if (byRuntimeName.length > 1) {
     throw new Error(
@@ -73,4 +77,38 @@ export async function findFlow(projectDir: string, flowName: string): Promise<Fl
     if (isFlow(candidate)) return candidate;
   }
   return null;
+}
+
+/**
+ * A step of a page by its place, `Registry.do.fillSearch` (or `.expects.x`, `.links.x`): what a flow writes. A Method that takes
+ * arguments is called with the segment's payload written as arguments, `Registry.do.fillSearch("MCH-0111")`.
+ */
+async function findInPage(files: readonly string[], projectDir: string, ref: string, payload: string | undefined): Promise<FoundBlock | undefined> {
+  const [head, ...path] = ref.split(".");
+  let hint: string | undefined;
+  for await (const { file, mod } of importEach(projectDir, files)) {
+    let at: unknown = head === undefined ? undefined : mod[head];
+    // The page is there but its Method isn't: say what the page has.
+    if (at !== undefined && typeof at === "object") {
+      let parent = at as Record<string, unknown>;
+      for (const [i, key] of path.entries()) {
+        const next = parent[key];
+        if (next === undefined && i < path.length) {
+          hint ??= `${[head, ...path.slice(0, i)].join(".")} has no "${key}": it has ${Object.keys(parent).join(", ") || "nothing"}`;
+          break;
+        }
+        if (next === null || typeof next !== "object") break;
+        parent = next as Record<string, unknown>;
+      }
+    }
+    for (const key of path) at = at === null || typeof at !== "object" ? undefined : (at as Record<string, unknown>)[key];
+    if (at === undefined) continue;
+    if (typeof at === "function") {
+      const args = payload === undefined || payload.trim() === "" ? [] : (JSON.parse(`[${payload}]`) as unknown[]);
+      const made: unknown = (at as (...a: unknown[]) => unknown)(...args);
+      if (isBlockLike(made)) return { block: made, exportName: ref, file, argsUsed: true };
+    } else if (isBlockLike(at)) return { block: at, exportName: ref, file };
+  }
+  if (hint) throw new Error(`waygraph run: ${hint}`);
+  return undefined;
 }

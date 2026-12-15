@@ -22,6 +22,8 @@ command's flags, from the same table the CLI parses, so an unknown flag stops wi
 |---|---|
 | list flows (file → export) | `waygraph list` |
 | run a flow | `waygraph run checkoutFlow` · `waygraph run src/flows/checkout.flow.ts` |
+| a one-off, no flow file | `waygraph run --steps "Page, Page.do.move(arg)" [--as account] [--save name]` · `--steps @name` · `waygraph scratch list|promote` |
+| the project in one page (pages, moves, accounts, flows) | `waygraph context` |
 | run two in a row | `waygraph run "loginFlow then shopFlow"` |
 | run Blocks by name | `waygraph run "loginFlow then nav-cart"` |
 | watch it step by step | `waygraph demo checkoutFlow` ([flags](../guides/demo#flags)) |

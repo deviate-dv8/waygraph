@@ -63,8 +63,13 @@ export interface ManifestPage {
 
 type Held = { name: string; description?: string; __waygraphTo?: string[]; __waygraphNavClick?: unknown; __waygraphLayout?: { parent?: boolean } };
 const entriesOf = (record: unknown): [string, unknown][] => Object.entries((record as Record<string, unknown> | undefined) ?? {});
-const paramNames = (fn: (...args: never[]) => unknown): string[] =>
-  (/^[^(]*\(([^)]*)\)/.exec(Function.prototype.toString.call(fn))?.[1] ?? "").split(",").map((p) => p.trim().replace(/[:=].*$/, "").trim()).filter(Boolean);
+const paramNames = (fn: (...args: never[]) => unknown): string[] => {
+  const source = Function.prototype.toString.call(fn).trim();
+  // `text => …` (one bare parameter) or `(a, b = 1) => …` / `function (a, b) { … }`.
+  const bare = /^(?:async\s+)?([\w$]+)\s*=>/.exec(source)?.[1];
+  const list = bare ?? /^[^(]*\(([^)]*)\)/.exec(source)?.[1] ?? "";
+  return list.split(",").map((p) => p.trim().replace(/[:=].*$/, "").trim()).filter(Boolean);
+};
 
 /** The pages a scan found, as the manifest lists them. */
 export function pagesFromScan(scan: ProjectScan): ManifestPage[] {
@@ -107,7 +112,7 @@ function pageOf(scanned: ScannedPage, shells: ScannedPage[]): ManifestPage {
   const group = (record: unknown): ManifestPageEntry[] =>
     entriesOf(record).map(([key, entry]) =>
       typeof entry === "function"
-        ? { key, params: paramNames(entry as (...args: never[]) => unknown) }
+        ? { key, params: paramNames(((entry as { __inlineMethod?: unknown }).__inlineMethod ?? entry) as (...args: never[]) => unknown) }
         : { key, block: (entry as Held).name, ...((entry as Held).description ? { description: (entry as Held).description } : {}) },
     );
   const covered = layout ? [...layoutState(layout.name).covers] : [];

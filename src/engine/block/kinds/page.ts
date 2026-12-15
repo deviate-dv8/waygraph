@@ -339,7 +339,9 @@ export function definePageBlock<
     const given = (entry as { __inlineMethod: InlineMethod<Out, Out> | ((...args: unknown[]) => InlineMethod<Out, Out>) }).__inlineMethod;
     // A Method with params is a function of them: each call is the Block for those values.
     if (typeof given === "function") {
-      return (...args: unknown[]) => build(key, given(...args), args.length ? `(${args.map((a) => JSON.stringify(a)).join(", ")})` : "");
+      // It keeps the function written, so what the Method takes (its parameter names) can be listed.
+      const call = (...args: unknown[]) => build(key, given(...args), args.length ? `(${args.map((a) => JSON.stringify(a)).join(", ")})` : "");
+      return Object.assign(call, { __inlineMethod: given });
     }
     return build(key, given, "");
   };

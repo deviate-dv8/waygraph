@@ -1,5 +1,6 @@
 import { useProjectBaseUrl } from "../../runtime/waygraph-config.js";
-import { applyDemoDefaults, applyRunFlags, parseRunFlags, resolveProjectDir, resolveSpec } from "../flags.js";
+import { applyDemoDefaults, applyRunFlags, parseRunFlags, resolveProjectDir } from "../flags.js";
+import { resolveSpec } from "../resolve-spec.js";
 import { runChain, runChainWith } from "../run-chain.js";
 import { hostOf, urlsOf } from "../../engine/base-url.js";
 import { Claims, planPool } from "../../runner/pool.js";
@@ -23,7 +24,7 @@ export async function runCase(args: string[]): Promise<void> {
         );
         process.exit(1);
       }
-      const proj = projectDirOf("run", flags.blocks ? resolveProjectDir(flags, 0) : flags.positionals[1]);
+      const proj = projectDirOf("run", flags.blocks || flags.steps ? resolveProjectDir(flags, 0) : flags.positionals[1]);
       await useProjectBaseUrl(proj);
       await runChain(proj, spec);
       return;
@@ -43,7 +44,7 @@ export async function demoCase(args: string[]): Promise<void> {
         );
         process.exit(1);
       }
-      const proj = projectDirOf("demo", flags.blocks ? resolveProjectDir(flags, 0) : flags.positionals[1]);
+      const proj = projectDirOf("demo", flags.blocks || flags.steps ? resolveProjectDir(flags, 0) : flags.positionals[1]);
       if (flags.step === undefined && envString("WAYGRAPH_STEP") === undefined) {
         setEnv("WAYGRAPH_STEP", "1");
       }

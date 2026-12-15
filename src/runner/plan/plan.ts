@@ -14,7 +14,7 @@ import { loadAccounts, loadMemStubs } from "../../manifest/project.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { recordMem } from "../../engine/run/events.js";
-import { accountKeys, accountSigningIn } from "../../engine/flow/account.js";
+import { accountKeys, accountSigningIn, allAccounts, signInStep } from "../../engine/flow/account.js";
 import { getMemStub, memStubIsConstant } from "../../engine/mem/mem-stub.js";
 import { readRunLog } from "../../runtime/run-log.js";
 import type { Checkpoint } from "../../engine/checkpoint/checkpoint.js";
@@ -50,6 +50,12 @@ export async function planSteps(projectDir: string, spec: string, mem: MemPage, 
   const segments = bareFlow
     ? Array.from({ length: runs }, (_, i) => flowSegment(bareFlow, runs > 1 ? `${spec.trim()} #${i + 1}` : spec.trim(), undefined, mem, options, inputs?.[i]))
     : await Promise.all(parseSegments(spec).map((seg) => resolveSegment(projectDir, seg, mem, options)));
+  // --as: a one-off run starts signed in as that account, as a flow `as` it does.
+  if (options.as !== undefined) {
+    const account = allAccounts().find((a) => a.name === options.as);
+    if (!account) throw new Error(`waygraph: --as ${options.as}: no such account (${allAccounts().map((a) => a.name).join(", ") || "the project has none"})`);
+    segments.unshift({ flow: buildFlow([signInStep(account)], {}), ref: signInStep(account).name, named: false, seedMem: () => account.mem?.(mem) });
+  }
   segments.forEach((segment, index) => {
     segment.seedMem = seeding(segment, index, mem, recorded);
   });
@@ -126,14 +132,14 @@ function parseSegments(spec: string): { ref: string; json?: string }[] {
 async function resolveSegment(projectDir: string, seg: { ref: string; json?: string }, mem: MemPage, options: PlayOptions): Promise<Segment> {
   const flow = await findFlow(projectDir, seg.ref);
   if (flow && typeof flow.blocks === "function") return flowSegment(flow, seg.ref, seg.json, mem, options);
-  const found = await findBlock(projectDir, seg.ref);
+  const found = await findBlock(projectDir, seg.ref, seg.json);
   if (!found) throw new Error(`waygraph: no Block or Flow named "${seg.ref}"`);
   return {
     flow: buildFlow([found.block as SomeBlock], {}),
     ref: seg.ref,
     named: false,
     // A bare Block has no map({ memStub }) to opt in; only --mem-stub fills its keys.
-    seedMem: () => seedMemForBlock(mem, found, seg.json, options.memStub),
+    seedMem: () => seedMemForBlock(mem, found, found.argsUsed ? undefined : seg.json, options.memStub),
   };
 }
 

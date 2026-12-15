@@ -21,6 +21,8 @@ export interface PlayOptions {
   /** Also record each pane (--video-panes). */
   videoPanes: boolean;
   /** Play the flow twice, side by side, by account, device or config (--compare). */
+  /** The account a one-off run signs in as before its steps (--as). */
+  as: string | undefined;
   compare: { by: "as" | "device" | "config"; sides: [string, string] } | undefined;
   /** Expand fast-forward units into their inner steps (--ff-expand / --ff-disabled). */
   ffExpand: boolean;
@@ -62,6 +64,7 @@ export function readOptions(): PlayOptions {
     videoViewport: envString("WAYGRAPH_VIDEO_VIEWPORT"),
     split: envString("WAYGRAPH_SPLIT") === "windows" ? "windows" : "stage",
     videoPanes: envFlag("WAYGRAPH_VIDEO_PANES"),
+    as: envString("WAYGRAPH_AS"),
     compare: compareOf(envString("WAYGRAPH_COMPARE")),
     ffExpand: envFlag("WAYGRAPH_FF_EXPAND") || envFlag("WAYGRAPH_FF_DISABLED"),
     ffDisabled: envFlag("WAYGRAPH_FF_DISABLED"),

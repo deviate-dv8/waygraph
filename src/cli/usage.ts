@@ -218,6 +218,8 @@ Also:
                                            and what those read, listed in .env.example and .env.
                                            Names what it can't install (ffmpeg). Run it again any
                                            time: it does only what's missing.
+  waygraph scratch list | promote <name> --title … --description …   the one-offs saved with run --steps … --save, and the ones worth a flow
+  waygraph context [project]          the project in one page for writing a step: pages and their moves, accounts, labels, flows
   waygraph info  [project] [--verbose] [--json]
                                            What waygraph sees: version, the config and base URL it
                                            used, .env files, counts (flows, Blocks by kind, pages,
