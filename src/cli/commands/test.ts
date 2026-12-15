@@ -9,12 +9,14 @@ import { walkDir } from "../../manifest/scan.js";
 import { packageRoot } from "../util.js";
 import { envFlag, envString, setEnv } from "../../engine/env.js";
 import { spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { hostOf, urlsOf } from "../../engine/base-url.js";
 import { Claims, planPool } from "../../runner/pool.js";
 import { createServer } from "node:http";
 import { lastDurations } from "../../runtime/run-log.js";
 import { useProjectBaseUrl } from "../../runtime/waygraph-config.js";
 import { flowRows } from "./list.js";
+import { printPlan } from "./test-plan.js";
 import { labelDeps } from "../../manifest/labels.js";
 import { flowRanks, flowWaits } from "../../runner/label-order.js";
 
@@ -42,6 +44,26 @@ export async function testCase(args: string[]): Promise<void> {
         return;
       }
 
+      // --plan: what the run would do (the lanes, in time, and what each flow needs), without playing anything.
+      const planAt = rest.indexOf("--plan");
+      if (planAt >= 0) {
+        rest.splice(planAt, 1);
+        const take = (name: string) => takeOption(rest, [name]);
+        const list = (v: string | undefined) => (v ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+        const workers = take("--workers") ?? take("-j");
+        const json = rest.includes("--json");
+        await printPlan(proj, {
+          labels: list(take("--label")),
+          regression: take("--regression"),
+          include: list(take("--include")),
+          exclude: list(take("--exclude")),
+          all: rest.includes("--all"),
+          ...(workers !== undefined && Number(workers) > 0 ? { workers: Number(workers) } : {}),
+          json,
+        });
+        return;
+      }
+
       // The tests are the project's flows (runtime/playwright-config.ts) unless it has none, `--specs` asks for its Playwright
       // spec files, or a spec file is named. `--flows` still says it outright.
       const flowsAt = rest.indexOf("--flows");
@@ -51,6 +73,8 @@ export async function testCase(args: string[]): Promise<void> {
       const namesSpec = rest.some((a) => /\.(spec|test)\.[cm]?[jt]sx?$/.test(a));
       const playFlows = specsAt < 0 && !namesSpec && (flowsAt >= 0 || walkDir(proj, /\.flow\.ts$/).length > 0);
       if (playFlows) setEnv("WAYGRAPH_FLOW_TESTS", "1");
+      // Every run this one makes (each worker, each environment) says which `waygraph test` it is part of.
+      if (playFlows && envString("WAYGRAPH_TEST_ID") === undefined) setEnv("WAYGRAPH_TEST_ID", new Date().toISOString().replace(/[:.]/g, "-") + "-" + randomBytes(3).toString("hex"));
       // Labels that wait for others (`after`): the flows tell each other how they ended through a folder of this run's, which every
       // environment's own `waygraph test` and every worker shares.
       if (playFlows && envString("WAYGRAPH_GATE_DIR") === undefined && !rest.includes("--ui") && rest[0] !== "ui") {

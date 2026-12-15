@@ -19,6 +19,7 @@ declare module '@adonisjs/inertia/types' {
     'playwright': ExtractProps<(typeof import('../../inertia/pages/playwright.vue'))['default']>
     'project': ExtractProps<(typeof import('../../inertia/pages/project.vue'))['default']>
     'runs/index': ExtractProps<(typeof import('../../inertia/pages/runs/index.vue'))['default']>
+    'runs/sequence': ExtractProps<(typeof import('../../inertia/pages/runs/sequence.vue'))['default']>
     'runs/show': ExtractProps<(typeof import('../../inertia/pages/runs/show.vue'))['default']>
     'settings': ExtractProps<(typeof import('../../inertia/pages/settings.vue'))['default']>
     'setup': ExtractProps<(typeof import('../../inertia/pages/setup.vue'))['default']>

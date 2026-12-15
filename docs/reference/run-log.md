@@ -15,7 +15,7 @@ graph LR
 
 | Event | Carries |
 |---|---|
-| `run:start` | the run's id and what it plays (`label`: the flow or chain; under `waygraph test --flows`, the flow's export name; none for a test that calls `flow.run` itself) |
+| `run:start` | the run's id and what it plays (`label`: the flow or chain; under `waygraph test --flows`, the flow's export name; none for a test that calls `flow.run` itself); `node` (the environment of a `baseUrl` list), `test` (one id for every run of one `waygraph test`) and `worker` (which Playwright worker played it) |
 | `run:mem` | the mem each part of the run was seeded with, by key name (what `--replay <runId>` seeds again, a per-run value made new), and the flow's `meta` (title, description, labels, ticket, owner) when it has one |
 | `step:start` | the Block, its kind (`nav`, `page`, `method`, `effect`, `api`), where it starts; `parent` for a step inside a fast-forward unit, `cleanup: true` for a `.finally` step or an `undo`, `given: true` for a precondition (`map({ given })`), `group: { name, id }` for a step of a named part (`steps("name", …)`: one id for each play of it), `pane` for a step in a flow with panes ([Split view](../guides/split-view)) |
 | `interrupt` | a layout's interrupt showed up and was handled: `{ layout, name, index? }` ([Layouts](../guides/layouts#interrupts-what-appears-and-gets-in-the-way)) |

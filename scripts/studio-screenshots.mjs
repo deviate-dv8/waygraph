@@ -34,6 +34,8 @@ play("loginFlow then menu-logout then menu-logout", "--mem-stub");
 play("loginFlow", "--mem-stub");
 play("loginFlow then catalogLogoutFlow", "--mem-stub");
 play("checkoutFlow", "--video");
+// A waygraph test on two workers: what the Sequence page draws.
+spawnSync(process.execPath, [CLI, "test", "--label", "cart,checkout", "--workers", "2", "--fully-parallel", "--reporter=dot"], { cwd: project, env, stdio: "inherit" });
 
 const server = spawn(process.execPath, [CLI, "studio", project, "--port", String(PORT)], { env, detached: true, stdio: "ignore" });
 const stop = () => {
@@ -90,6 +92,13 @@ try {
   await shoot("flow", "/flows/checkoutFlow");
   await shoot("blocks", "/blocks");
   await shoot("runs", "/runs");
+  await shoot("sequence", "/runs/sequence");
+  await shoot("sequence-plan", "/runs/sequence", {
+    before: async (p) => {
+      await p.getByRole("combobox").click();
+      await p.getByRole("option").first().click();
+    },
+  });
   if (passed) await shoot("run", `/runs/${passed.id}`);
   if (failed) await shoot("run-failed", `/runs/${failed.id}`);
   await shoot("project", "/project");

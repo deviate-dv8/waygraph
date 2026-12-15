@@ -95,6 +95,14 @@ A failed step opens with a picture of the page as the step left it (kept with th
 - A run recorded with `--video` has **Video** and **Download video**. A run with a Playwright trace has **Trace**
   (open it with `npx playwright show-trace`).
 
+## Sequence
+
+How `waygraph test` plays in parallel: **Runs → Sequence**. A lane is an environment (or a worker of the only one), a bar is a flow, and a gap before a bar is a wait. Pick a test that ran, or **Plan**, which is what the next run would do, drawn before anything plays from each flow's last time (`waygraph test --plan` prints it). The plan also lists the flows the run won't play: left out by a label, or missing data. A test that is still playing draws itself as it goes.
+
+![Two workers playing a test: the lanes in time, each bar a flow](/studio/sequence.jpg)
+
+![The plan before a run: the same lanes, sized from each flow's last run](/studio/sequence-plan.jpg)
+
 ## Blocks
 
 Every Block by folder, with its kind, route, what it requires and how its newest runs went. Open one for what it checks, the

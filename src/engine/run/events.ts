@@ -9,7 +9,7 @@ import type { Page } from "@playwright/test";
 import type { FlowMeta } from "../flow/map-options.js";
 
 export type RunEvent =
-  | { type: "run:start"; runId: string; at: number; label?: string; node?: string }
+  | { type: "run:start"; runId: string; at: number; label?: string; node?: string; test?: string; worker?: number }
   /** The mem a segment of the run was seeded with (`--data`, mem stubs): what `--replay <runId>` sets again. */
   | { type: "run:mem"; runId: string; at: number; segment: number; flow: string; values: Record<string, unknown>; meta?: FlowMeta }
   | { type: "step:start"; runId: string; at: number; index: number; block: string; kind: BlockKind; from: string; parent?: number; cleanup?: true; given?: true; pane?: string; group?: { name: string; id: number } }
@@ -116,10 +116,13 @@ const scope = new AsyncLocalStorage<OpenRun>();
  * Runs `body` as a run: opens one (`run:start` ... `run:end`), or joins the run its caller is already in (a flow nested in
  * another, a runner driving a chain step by step). `resultOf` names the outcome for `run:end`.
  */
-/** The environment node this process runs against (`WAYGRAPH_NODE`), for `run:start`. */
-const nodeOf = (): { node?: string } => {
+/** The environment node this process runs against (`WAYGRAPH_NODE`), the `waygraph test` it belongs to and its worker, for `run:start`. */
+const nodeOf = (): { node?: string; test?: string; worker?: number } => {
   const node = envString("WAYGRAPH_NODE");
-  return node ? { node } : {};
+  const test = envString("WAYGRAPH_TEST_ID");
+  // Playwright numbers its workers; a run played by one says which, with the `waygraph test` it belongs to.
+  const worker = test ? Number(process.env["TEST_WORKER_INDEX"]) : Number.NaN;
+  return { ...(node ? { node } : {}), ...(test ? { test } : {}), ...(Number.isInteger(worker) ? { worker } : {}) };
 };
 
 export async function inRun<T>(label: string | undefined, body: () => Promise<T>, resultOf?: (value: T) => string | undefined): Promise<T> {

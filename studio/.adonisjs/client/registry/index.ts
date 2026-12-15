@@ -50,6 +50,12 @@ const routes = {
     tokens: [[0,"runs"]],
     types: placeholder as Registry['runs.index']['types'],
   },
+  'runs.sequence': {
+    methods: ["GET","HEAD"],
+    pattern: '/runs/sequence',
+    tokens: [[0,"runs"],[0,"sequence"]],
+    types: placeholder as Registry['runs.sequence']['types'],
+  },
   'runs.show': {
     methods: ["GET","HEAD"],
     pattern: '/runs/:id',

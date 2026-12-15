@@ -27,6 +27,7 @@ export const WAYGRAPH_ENV = {
   WAYGRAPH_FLOW_ONLY: "The flows a pool's runner plays (rel/path.flow.ts#exportName, comma separated); set by waygraph test over a baseUrl list",
   WAYGRAPH_FLOW_CLAIM: "Where a pool's runner asks whether it plays a flow (set by waygraph test over a baseUrl list)",
   WAYGRAPH_GATE_DIR: "The folder flows that follow others (a label's `after`) leave their outcome in, so the others know they ended (made by waygraph test)",
+  WAYGRAPH_TEST_ID: "One id for every run of one waygraph test (made by waygraph test, passed to each environment's own run): the run log records it on run:start, so Studio's Sequence can put them together",
   WAYGRAPH_NODE: "The name of the environment node this process runs against (set by --node/--nodes); the run log records it on run:start",
   WAYGRAPH_FLOW_TESTS: "1 makes waygraph test run every flow as a test (the default; --specs turns it off)",
   WAYGRAPH_REGRESSION: "the config's named regression set the full run uses (--regression); default when unset",

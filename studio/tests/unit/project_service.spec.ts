@@ -49,6 +49,8 @@ test.group('ProjectService', (group) => {
       failedAt: 'submit-login',
       error: 'wanted /inventory.html',
       node: null,
+      test: null,
+      worker: null,
       videos: [],
     })
   })
@@ -139,5 +141,38 @@ test.group('ProjectService', (group) => {
   test('reads only files in the runs folder', async ({ assert }) => {
     assert.isNull(await new ProjectService().run('../run-1'))
     assert.isNull(await new ProjectService().run('missing'))
+  })
+
+  test('puts the runs of one waygraph test on lanes, in time', async ({ assert }) => {
+    const write = (id: string, at: number, ms: number, worker: number) =>
+      writeFile(
+        join(dir, '.waygraph', 'runs', `${id}.jsonl`),
+        [
+          { type: 'run:start', runId: id, at, test: 't-1', worker },
+          { type: 'run:mem', runId: id, at, flow: `${id}Flow`, values: {}, segment: 0 },
+          { type: 'run:end', runId: id, at: at + ms, ok: true, ms },
+        ]
+          .map((e) => JSON.stringify(e))
+          .join('\n')
+      )
+    await write('seq-a', 100_000, 2000, 0)
+    await write('seq-b', 100_500, 1000, 1)
+    await write('seq-c', 102_000, 500, 0)
+    const [one] = await new ProjectService().sequences()
+    assert.equal(one?.id, 't-1')
+    assert.deepEqual(
+      one?.lanes.map((l) => [l.name, l.runs.map((r) => [r.flow, r.start, r.end])]),
+      [
+        [
+          'worker 1',
+          [
+            ['seq-aFlow', 0, 2000],
+            ['seq-cFlow', 2000, 2500],
+          ],
+        ],
+        ['worker 2', [['seq-bFlow', 500, 1500]]],
+      ]
+    )
+    assert.equal(one?.wall, 2500)
   })
 })

@@ -51,6 +51,15 @@ const failed = computed(() => props.runs.filter((r) => r.ok === false).length)
 <template>
   <WorkspaceLayout :project="props.project" scroll>
     <div class="mb-6">
+      <UButton
+        :to="urlFor('runs.sequence')"
+        label="Sequence"
+        icon="i-lucide-align-start-vertical"
+        size="sm"
+        color="neutral"
+        variant="outline"
+        class="float-right"
+      />
       <h1 class="font-hand text-4xl">Runs</h1>
       <p class="text-(--ink-soft)">
         {{ props.runs.length }} runs logged · {{ failed }} failed. Every run, demo and test writes

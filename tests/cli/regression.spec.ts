@@ -27,6 +27,8 @@ test("the full run skips the excluded label's flows, and says how to run them", 
 });
 
 test("picking the label, or --all, plays them", async () => {
+  test.setTimeout(120_000); // three waygraph test runs one after another
+
   expect(await statuses(["--label", "empty-db"])).toEqual({ dbFlow: "passed" });
   expect(await statuses(["--all"])).toEqual({ okFlow: "passed", dbFlow: "passed", plainFlow: "passed" });
   expect(await statuses(["--label", "smoke"])).toEqual({ okFlow: "passed", dbFlow: "passed" });

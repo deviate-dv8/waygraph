@@ -185,3 +185,25 @@ export const Palette: Story = {
     return root;
   },
 };
+
+/** The sequence of a test: a lane per worker, a bar per flow, a gap where a flow waited for what it follows. */
+export const Sequence: Story = {
+  render: (_a, context) => {
+    const lane = (name: string, bars: [string, number, number, string][]) =>
+      `<div style="display:flex;align-items:center;margin-top:20px"><span class="mono" style="width:130px;flex:none">${name}</span>
+        <div style="position:relative;height:36px;flex:1;border-radius:6px;background:color-mix(in srgb,var(--ink) 5%,transparent)">
+          ${bars.map(([n, from, to, tone]) => `<div style="position:absolute;top:2px;bottom:2px;left:${from}%;width:${to - from}%;border:1px solid var(--${tone});background:color-mix(in srgb,var(--${tone}) 18%,transparent);border-radius:5px;padding:0 6px;display:flex;align-items:center;font-size:12px;overflow:hidden;white-space:nowrap">${n}</div>`).join("")}</div></div>`;
+    return shell(
+      "Runs",
+      `<div style="position:absolute;inset:0;overflow:auto;padding:56px 24px"><div style="max-width:900px;margin:0 auto">
+         <h1>Sequence</h1><p class="soft" style="margin:4px 0 16px">How waygraph test plays in parallel: a lane is a worker, a bar is a flow.</p>
+         <div class="island" style="padding:16px"><p class="soft" style="font-size:13px">It took 31.0 s on 3 lanes; one lane would take 64.2 s (2.1x).</p>
+           ${lane("worker 1", [["setupFlow", 0, 14, "pass"], ["checkout/guest", 14, 46, "pass"], ["reportFlow", 70, 100, "pass"]])}
+           ${lane("worker 2", [["loginFlow", 0, 20, "pass"], ["checkout/member", 20, 60, "fail"]])}
+           ${lane("worker 3", [["apiDemoFlow", 0, 52, "pass"], ["cartFlow", 52, 70, "run"]])}
+         </div></div></div>`,
+      context,
+    );
+  },
+};
+

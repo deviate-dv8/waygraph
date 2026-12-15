@@ -273,6 +273,9 @@ export type RunSummary = {
   videos: number[]
   /** The environment node it ran against (`--nodes`), when it ran on one. */
   node: string | null
+  /** The `waygraph test` it was part of, and the worker that played it (waygraph 0.18.6+). */
+  test: string | null
+  worker: number | null
 }
 
 /** One step of a run, its events folded together. */
@@ -507,4 +510,44 @@ export type ProjectOverview = {
     leftOut: { flow: string; why: string }[]
   }[]
   accounts: { name: string; ttl: string | null; stillIn: string[] }[]
+}
+
+/** One `waygraph test`, drawn after it ran: its runs on lanes (an environment, or a worker of one), in time. */
+export type TestSequence = {
+  id: string
+  startedAt: number
+  /** First start to last end, ms. */
+  wall: number
+  /** Every flow's own time added up: what one lane would have taken. */
+  total: number
+  running: boolean
+  lanes: {
+    name: string
+    runs: { id: string; flow: string; start: number; end: number; ok: boolean | null }[]
+  }[]
+}
+
+/** What `waygraph test --plan --json` says: the lanes before a run, and what each flow needs. */
+export type TestPlan = {
+  wall: number
+  total: number
+  stuck: string[]
+  workers: number
+  lanes: {
+    name: string
+    environment: string
+    slots: { key: string; start: number; end: number; waited: number }[]
+  }[]
+  flows: {
+    key: string
+    name: string
+    ms: number | null
+    waits: string[]
+    account: string[]
+    given: string[]
+    needsData: string[]
+    pin?: string
+    exclusive?: true
+    leftOut?: string
+  }[]
 }

@@ -16,6 +16,7 @@ export interface ApiDefinition {
   }
   runs: {
     index: typeof routes['runs.index']
+    sequence: typeof routes['runs.sequence']
     show: typeof routes['runs.show']
     call: typeof routes['runs.call']
     artifact: typeof routes['runs.artifact']

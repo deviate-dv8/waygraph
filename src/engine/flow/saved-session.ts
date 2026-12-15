@@ -13,6 +13,8 @@ export type Session = Awaited<ReturnType<BrowserContext["storageState"]>>;
 export interface TimedSession {
   state: Session;
   expiresAt: number;
+  /** Where the browser was when the sign-in ended: a restored session goes back there, as a flow that just signed in finds it. */
+  landedOn?: string;
 }
 
 /** `"30s"`, `"15m"`, `"2h"`, `"1d"`, or ms. */

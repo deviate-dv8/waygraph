@@ -99,6 +99,19 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/runs_controller').default['index']>>>
     }
   }
+  'runs.sequence': {
+    methods: ["GET","HEAD"]
+    pattern: '/runs/sequence'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/runs_controller').default['sequence']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/runs_controller').default['sequence']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/runs_controller').default['sequence']>>>
+    }
+  }
   'runs.show': {
     methods: ["GET","HEAD"]
     pattern: '/runs/:id'

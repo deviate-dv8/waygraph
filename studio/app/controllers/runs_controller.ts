@@ -16,6 +16,17 @@ export default class RunsController {
     })
   }
 
+  /** The lanes of each `waygraph test`, and the plan for the next one. */
+  async sequence({ inertia }: HttpContext) {
+    if (!this.project.dir) return inertia.render('setup', { project: null })
+    const manifest = await this.project.manifest()
+    return inertia.render('runs/sequence', {
+      project: manifest.project,
+      tests: await this.project.sequences(),
+      plan: await this.project.plan(),
+    })
+  }
+
   async show({ inertia, params, response }: HttpContext) {
     if (!this.project.dir) return inertia.render('setup', { project: null })
     const run = await this.project.run(params.id)

@@ -88,6 +88,16 @@ waygraph test --all                   # everything
 A flow a set leaves out is listed as skipped with why. `waygraph list`, the manifest and Studio mark it. `waygraph check` warns when a
 set names a label no flow carries.
 
+## See the plan first
+
+```sh
+waygraph test --plan                  # the lanes in time, what waits for what, what each flow needs; plays nothing
+waygraph test --plan --label checkout # for a group
+waygraph test --plan --json           # the same as data
+```
+
+It lays the flows over the workers (or the environments of a `baseUrl` list) the way the run would, sized by each flow's last time, and says for each flow what it follows (a label's `after`), the account it signs in as, the preconditions it is given, and any data nobody supplies: a flow that would be skipped for it. Studio draws the same lanes, planned and then as they happened ([Sequence](./studio#sequence)).
+
 ## Parallel over environments
 
 `baseUrl` can be a list: several copies of the app, when your flows are independent and running 400 of them one by one is too slow.

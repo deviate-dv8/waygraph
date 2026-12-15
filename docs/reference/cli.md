@@ -104,6 +104,7 @@ More: [Running flows](../guides/running), [Regression and parallel runs](../guid
 | run every flow as a test (the regression set) | `waygraph test` (`--specs` for Playwright spec files) |
 | run a group of flows, one after another, each with its own video | `waygraph run --label auth` (`demo --label showcase`, `--video`) |
 | run a group of flows as tests, in parallel | `waygraph test --label auth` |
+| see what a test would do before it runs: lanes, waits, what each flow needs | `waygraph test --plan` (`--json`, `--label`, `--workers`) |
 | another regression set, or one run's include / exclude | `waygraph test --regression nightly`, `--include smoke`, `--exclude flaky` |
 | run everything, what the regression set leaves out too | `waygraph test --all` |
 | the flows spread over the config's `baseUrl` list (clones of the app) | `waygraph test` · `waygraph run --label a` ([Parallel over environments](../guides/running#parallel-over-environments)); `--base-url <one>` pins the run to one |

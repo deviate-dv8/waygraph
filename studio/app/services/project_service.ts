@@ -12,6 +12,8 @@ import type {
   RunStep,
   RunSummary,
   SourceLines,
+  TestPlan,
+  TestSequence,
 } from '#types/project'
 
 const run = promisify(execFile)
@@ -33,6 +35,7 @@ export class ProjectService {
   /** The manifest being read now: requests while it reads share it instead of starting another. */
   private static reading: Promise<Manifest> | null = null
   /** Each run log's events as last parsed, kept while the file's size and time are the same. */
+  private static planned: { dir: string; at: number; plan: TestPlan } | null = null
   private static logs = new Map<string, { size: number; mtimeMs: number; events: RunEvent[] }>()
 
   /** The project folder, or null when `WAYGRAPH_PROJECT_DIR` is unset or isn't a folder. */
@@ -106,6 +109,42 @@ export class ProjectService {
     const artifact = detail?.artifacts[index]
     if (!artifact || (artifact.kind !== 'video' && artifact.kind !== 'trace')) return null
     return existsSync(artifact.path) ? artifact : null
+  }
+
+  /** `waygraph test --plan --json` through the project's own waygraph: the lanes a run would have, kept half a minute. */
+  async plan(): Promise<TestPlan | null> {
+    const dir = this.requireDir()
+    if (
+      ProjectService.planned &&
+      ProjectService.planned.dir === dir &&
+      Date.now() - ProjectService.planned.at < 30_000
+    )
+      return ProjectService.planned.plan
+    try {
+      const [cmd, args] = waygraphCommand(dir, ['test', '--plan', '--json'])
+      const { stdout } = await run(cmd, args, {
+        cwd: dir,
+        maxBuffer: 16 * 1024 * 1024,
+        timeout: 60_000,
+      })
+      const plan = JSON.parse(stdout) as TestPlan
+      ProjectService.planned = { dir, at: Date.now(), plan }
+      return plan
+    } catch {
+      return null
+    }
+  }
+
+  /** The runs of each `waygraph test`, newest test first, as lanes in time. */
+  async sequences(): Promise<TestSequence[]> {
+    const all = await this.runs(500)
+    const runs = all.filter((r) => r.test)
+    const byTest = new Map<string, RunSummary[]>()
+    for (const r of runs) byTest.set(r.test!, [...(byTest.get(r.test!) ?? []), r])
+    return [...byTest.entries()]
+      .map(([id, group]) => sequenceOf(id, group))
+      .sort((a, b) => b.startedAt - a.startedAt)
+      .slice(0, 20)
   }
 
   /** The live sessions of this project and the Checkpoint each is on, through the project's own waygraph (`browser sessions`, `pilot status`). */
@@ -266,6 +305,42 @@ async function readEvents(file: string): Promise<RunEvent[]> {
     })
 }
 
+/** One test's runs laid on lanes: by environment when there are several, else by worker. */
+function sequenceOf(id: string, runs: RunSummary[]): TestSequence {
+  const t0 = Math.min(...runs.map((r) => r.startedAt))
+  const lanes = new Map<string, TestSequence['lanes'][number]['runs']>()
+  for (const r of runs) {
+    const lane = r.node
+      ? r.worker !== null
+        ? `${r.node} · worker ${r.worker + 1}`
+        : r.node
+      : r.worker !== null
+        ? `worker ${r.worker + 1}`
+        : 'run'
+    lanes.set(lane, [
+      ...(lanes.get(lane) ?? []),
+      {
+        id: r.id,
+        flow: r.flows[0] ?? r.id,
+        start: r.startedAt - t0,
+        end: r.startedAt - t0 + (r.ms ?? Date.now() - r.startedAt),
+        ok: r.ok,
+      },
+    ])
+  }
+  const all = [...lanes.values()].flat()
+  return {
+    id,
+    startedAt: t0,
+    wall: Math.max(0, ...all.map((x) => x.end)),
+    total: all.reduce((sum, x) => sum + (x.end - x.start), 0),
+    running: runs.some((r) => r.ok === null),
+    lanes: [...lanes.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([name, list]) => ({ name, runs: list.sort((a, b) => a.start - b.start) })),
+  }
+}
+
 function summarize(id: string, events: RunEvent[]): RunSummary {
   const start = events.find((e) => e.type === 'run:start')
   const end = events.find((e) => e.type === 'run:end')
@@ -285,6 +360,8 @@ function summarize(id: string, events: RunEvent[]): RunSummary {
     failedAt: failed ? String(failed.block) : null,
     error: end && typeof end.error === 'string' ? end.error : failed ? String(failed.error) : null,
     node: typeof start?.node === 'string' ? start.node : null,
+    test: typeof start?.test === 'string' ? start.test : null,
+    worker: typeof start?.worker === 'number' ? start.worker : null,
     videos: events
       .filter((e) => e.type === 'run:artifact')
       .flatMap((e, index) => (e.kind === 'video' ? [index] : [])),

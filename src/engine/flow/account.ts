@@ -12,7 +12,7 @@ import { clearSessionState } from "./flow.js";
 import { runVerify } from "../trait/verify.js";
 import type { Trait } from "../trait/trait.js";
 import { envString } from "../env.js";
-import { durationMs, forgetSaved, readSaved, writeSaved, type Duration, type Session, type TimedSession } from "./saved-session.js";
+import { durationMs, forgetSaved, readSaved, writeSaved, type Duration, type TimedSession } from "./saved-session.js";
 
 /** A person the app knows: a name, the flow that signs them in, and who they are (their data in mem). */
 export interface Account {
@@ -110,7 +110,8 @@ export function forgetSessions(): void {
 }
 
 /** Puts a kept session into the browser: its cookies, and each origin's localStorage (set on a visit to that origin). */
-async function restore(page: Page, session: Session): Promise<void> {
+async function restore(page: Page, kept: TimedSession): Promise<void> {
+  const session = kept.state;
   await page.context().addCookies(session.cookies);
   for (const { origin, localStorage: items } of session.origins) {
     if (items.length === 0) continue;
@@ -119,6 +120,8 @@ async function restore(page: Page, session: Session): Promise<void> {
       for (const { name, value } of kept) localStorage.setItem(name, value);
     }, items);
   }
+  // Where the sign-in left the browser: the flow's first step starts from there, signed in fresh or restored.
+  if (kept.landedOn) await page.goto(kept.landedOn, { waitUntil: "domcontentloaded" });
 }
 
 /** Whether the restored session is still signed in: the account's `stillIn` Traits hold on the app's start page. An account without any says yes. */
@@ -160,7 +163,7 @@ export function signInStep(acc: Account): SomeBlock {
         const kept = held && held.expiresAt > now ? held : acc.ttlMs !== undefined ? readSaved(acc.name, person, now) : undefined;
         if (kept) {
           sessions.set(acc.name, kept);
-          await restore(page, kept.state);
+          await restore(page, kept);
           if (await isStillIn(acc, page, mem)) return;
           // The app ended it early: forget it, here and on disk, and sign in again.
           sessions.delete(acc.name);
@@ -169,7 +172,8 @@ export function signInStep(acc: Account): SomeBlock {
         }
         // Good from the moment the sign-in starts: a ttl counts from when the app signed the person in.
         await acc.signIn.run(page.context(), mem, { page });
-        const session: TimedSession = { state: await page.context().storageState(), expiresAt: acc.ttlMs !== undefined ? now + acc.ttlMs : Infinity };
+        const landedOn = page.url();
+        const session: TimedSession = { state: await page.context().storageState(), expiresAt: acc.ttlMs !== undefined ? now + acc.ttlMs : Infinity, ...(landedOn.startsWith("http") ? { landedOn } : {}) };
         sessions.set(acc.name, session);
         if (acc.ttlMs !== undefined) writeSaved(acc.name, person, session);
       },
