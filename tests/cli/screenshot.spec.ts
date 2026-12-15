@@ -61,3 +61,34 @@ export const homeFlow = map().gotoPage(NavHome).method(Go);
   expect(existsSync(join(dir, ".waygraph", "screenshots", "Home.png"))).toBe(true);
   expect(existsSync(join(dir, ".waygraph", "screenshots", "Done.png"))).toBe(true);
 });
+
+test("a step that fails leaves a picture of the page it failed on, with the run, and the run still fails", async () => {
+  test.setTimeout(90_000);
+  const failing = join(import.meta.dirname, ".tmp-screenshot-fail");
+  try {
+    await mkdir(join(failing, "src", "flows"), { recursive: true });
+    await writeFile(join(failing, "index.html"), `<h1 id="title">Hello</h1>`);
+    const url = pathToFileURL(join(failing, "index.html")).href;
+    await writeFile(
+      join(failing, "src", "flows", "bad.flow.ts"),
+      `import { checkpoint, defineNavBlock, map, Trait } from "waygraph";
+const Home = checkpoint("Home");
+const NavHome = defineNavBlock({ name: "nav-home", checkpoint: Home, url: ${JSON.stringify(url)}, verify: [Trait.text("#title", "Goodbye")] });
+export const badFlow = map().gotoPage(NavHome);
+`,
+    );
+    await expect(exec(process.execPath, [CLI, "run", "badFlow", failing], { env: { ...process.env, WAYGRAPH_HEADED: "0" }, timeout: 80_000 })).rejects.toBeTruthy();
+    const runs = join(failing, ".waygraph", "runs");
+    const log = readdirSync(runs).find((f) => f.endsWith(".jsonl"))!;
+    const events = readFileSync(join(runs, log), "utf8").trim().split("\n").map((l) => JSON.parse(l) as Record<string, unknown>);
+    const shot = events.find((e) => e.type === "run:artifact" && e.kind === "screenshot");
+    expect(shot).toMatchObject({ block: "nav-home", index: 0 });
+    expect(String(shot!.path)).toMatch(/00-nav-home-failed\.png$/);
+    expect(existsSync(String(shot!.path))).toBe(true);
+    // It belongs to the step, so the failure's own events come after it, and no page "look" is made from a failure.
+    expect(events.findIndex((e) => e === shot)).toBeLessThan(events.findIndex((e) => e.type === "step:error"));
+    expect(existsSync(join(failing, ".waygraph", "screenshots", "Home.png"))).toBe(false);
+  } finally {
+    await rm(failing, { recursive: true, force: true });
+  }
+});

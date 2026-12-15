@@ -6,7 +6,7 @@ import { Start } from "../checkpoint/checkpoint.js";
 import type { Block } from "../block/block.js";
 import type { Checkpoint } from "../checkpoint/checkpoint.js";
 import { runExpect } from "./expect.js";
-import { screenshotStep } from "./screenshot.js";
+import { screenshotFailure, screenshotStep } from "./screenshot.js";
 import { applyStates } from "../mem/state.js";
 import { watchCalls } from "./calls.js";
 import { addressOf, inRun, isConnected, recordState, lastLeaf, stepEnded, stepFailed, stepRoleOf, stepStarted } from "./events.js";
@@ -95,6 +95,9 @@ async function playGraph(
   maxSteps: number,
   options: RunGraphOptions | undefined,
 ): Promise<Checkpoint<string>> {
+  // The page the newest step played on: what a failure leaves behind is pictured from it.
+  let playedOn: Page = page;
+  let playing = entry.name;
   try {
     let current: SomeBlock = entry;
     let input: Checkpoint<string> = options?.from ?? Start;
@@ -107,6 +110,8 @@ async function playGraph(
 
       // A step in a pane plays on its pane's page, from where that pane last landed; a joined step picks for its own.
       const actPage = isConnected(current) ? page : await stepPage(current, page, mem);
+      playedOn = actPage;
+      playing = current.name;
       const actInput = isConnected(current) ? input : stepInput(current, page, input);
       if (!isConnected(current)) stepStarted(current.name, blockKindOf(current), actInput.__state, stepRoleOf(current), paneName(current));
       watchCalls(actPage, paneName(current));
@@ -151,6 +156,8 @@ async function playGraph(
       input = checkpoint;
     }
   } catch (err) {
+    // Before the failure closes its steps: the picture belongs to the step that failed.
+    await screenshotFailure(playedOn, playing);
     stepFailed(err);
     throw err;
   }

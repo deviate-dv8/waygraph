@@ -17,6 +17,9 @@ const props = defineProps<{
     selected?: boolean
     pane?: string | null
     diffs?: string[]
+    /** A folded group: how many steps it holds. */
+    folded?: number
+    virtual?: boolean
   }
 }>()
 
@@ -64,13 +67,21 @@ const stroke = () =>
     <div class="w-56 py-3" :class="padding()">
       <div class="flex items-center justify-between gap-2 text-xs text-(--ink-soft)">
         <span
-          >step {{ props.data.index + 1 }} · {{ props.data.kind
-          }}<template v-if="props.data.pane"> · in {{ props.data.pane }}</template></span
+          ><template v-if="props.data.virtual">in the fast-forward</template
+          ><template v-else>step {{ props.data.index + 1 }} · {{ props.data.kind }}</template
+          ><template v-if="props.data.pane"> · in {{ props.data.pane }}</template></span
         >
         <span v-if="props.data.ms != null">{{ props.data.ms }} ms</span>
       </div>
       <p class="font-hand mt-0.5 text-lg leading-tight break-words">
         {{ /^ff-\d+$/.test(props.data.name) ? 'fast-forward' : props.data.name }}
+      </p>
+      <p
+        v-if="props.data.folded"
+        class="mt-1 flex items-center gap-1 text-xs text-(--color-waygraph-600) dark:text-(--color-waygraph-300)"
+      >
+        <UIcon name="i-lucide-chevrons-up-down" class="size-3.5" />
+        {{ props.data.folded }} steps folded: click to open
       </p>
       <p
         v-if="props.data.url"

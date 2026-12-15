@@ -40,12 +40,12 @@ export function installRunLog(): void {
     const dir = envString("WAYGRAPH_RUN_LOG");
     const step = currentStep();
     if (!dir || dir === "0" || !step) return;
-    const file = join(dir, step.runId, `${String(step.index).padStart(2, "0")}-${fileSafe(shot.block)}.png`);
+    const file = join(dir, step.runId, `${String(step.index).padStart(2, "0")}-${fileSafe(shot.block)}${shot.failed ? "-failed" : ""}.png`);
     mkdirSync(join(dir, step.runId), { recursive: true });
     // The page as it is: hiding a demo's overlay for the picture would make it blink on screen (and in the recording).
     await shot.page.screenshot({ path: file, fullPage: shot.fullPage });
-    // A page's look on the map is one without waygraph's overlay on it: a run's, not a demo's.
-    if (!(await hasOverlay(shot.page))) {
+    // A page's look on the map is one without waygraph's overlay on it: a run's, not a demo's (and not a failed step's).
+    if (!shot.failed && !(await hasOverlay(shot.page))) {
       const pages = join(dir, "..", "screenshots");
       mkdirSync(pages, { recursive: true });
       copyFileSync(file, join(pages, `${fileSafe(shot.checkpoint)}.png`));

@@ -82,6 +82,7 @@ const pipeline = computed(() =>
     ms: s.ms,
     pane: s.pane ?? null,
     diffs: s.diffs ?? [],
+    parent: s.parent,
   }))
 )
 const step = computed(() =>
@@ -142,6 +143,10 @@ watch(activeLine, async (n) => {
             : 'No step was played.'
         }}
       </p>
+      <pre
+        v-if="props.run.error && !isPlaying(props.run.id)"
+        class="island pointer-events-auto absolute top-1/2 mt-12 max-h-64 max-w-2xl overflow-auto p-3 text-left text-xs whitespace-pre-wrap text-(--fail)"
+        >{{ props.run.error }}</pre>
     </div>
 
     <FloatingPanel
@@ -172,6 +177,13 @@ watch(activeLine, async (n) => {
         {{ ago(props.run.startedAt) }} ·
         <template v-if="props.run.ms !== null">{{ duration(props.run.ms) }} ·</template>
         {{ count(props.run.steps, 'step') }} · <span class="font-mono">{{ props.run.id }}</span>
+      </p>
+      <p
+        v-if="props.run.ok === false && props.run.error"
+        class="line-clamp-3 text-xs break-words text-(--fail)"
+        :title="props.run.error"
+      >
+        {{ props.run.failedAt ? `${props.run.failedAt}: ` : '' }}{{ props.run.error }}
       </p>
       <div
         v-if="props.run.flows.length || recordings.length || output.length"

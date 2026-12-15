@@ -62,7 +62,7 @@ the Run button; it is sent in the environment, so a password never shows in the 
 
 ![checkoutFlow: nine steps, and its newest run](/studio/flow.jpg)
 
-A [precondition](./preconditions) and a refused step each have their own icon and colour, on the canvas and in a run.
+A [precondition](./preconditions) and a refused step each have their own icon and colour, on the canvas and in a run. A fast-forward is drawn as a dashed frame around the steps it holds, on the flow and in a run; click its header to fold it.
 
 ### Playing a flow
 
@@ -87,7 +87,7 @@ shows it in its own column. A run of one flow shows **Flow code** in a draggable
 
 ![A passing checkout, step by step: each step's time, address and the pages it went between](/studio/run.jpg)
 
-A failed step opens with what its check wanted, what it saw, and the mem the run was given:
+A failed step opens with a picture of the page as the step left it (kept with the run), what its check wanted, what it saw, and the mem the run was given. A run that failed before any step shows its error on the canvas and on its card:
 
 ![A run that failed on purpose: the menu isn't on the login page, and the check says so before clicking](/studio/run-failed.jpg)
 

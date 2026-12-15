@@ -76,6 +76,7 @@ const pipeline = computed(() =>
     description: s.block?.description ?? '',
     ...(s.block?.url ? { url: s.block.url } : {}),
     expects: s.expects,
+    inner: props.flow.stepInner?.[i] ?? null,
   }))
 )
 const step = computed(() =>

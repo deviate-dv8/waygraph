@@ -132,6 +132,8 @@ export interface ManifestFlow {
   panes?: { name: string; as?: string; device?: unknown; with?: string }[];
   /** The pane each entry of `steps` plays in, in a flow with panes. */
   stepPanes?: (string | null)[];
+  /** For each entry of `steps` that holds other steps (a fast-forward), what it holds; null for any other. Missing when none does. */
+  stepInner?: ({ kind: "fast-forward"; steps: string[] } | null)[];
 }
 
 /** A Read Block: which Checkpoints it reads and the shape of what it returns. */
@@ -319,6 +321,7 @@ export function manifestFromScan(scan: ProjectScan, labels?: Labels, regression?
         return at && (at.file === f.absFile || at.file.endsWith(f.file)) ? at.line : null;
       }),
       stepExpects: flow.blocks().map((s) => describeExpectations(s.block)),
+      ...innerOf(flow.blocks()),
       inputs: flowInputs(flow.blocks(), flow.memStub === true),
       ...(flow.baseUrl ? { baseUrl: flow.baseUrl } : {}),
       ...(flow.exclusive ? { exclusive: true as const } : {}),
@@ -427,6 +430,15 @@ function givenGroupsOf(infos: readonly { block: SomeBlock; given?: true }[]): { 
 function leftOutField(set: RegressionSet | undefined, own: readonly string[]): { leftOut?: string } {
   const out = leftOutOf(set, own);
   return out ? { leftOut: out } : {};
+}
+
+/** The steps a fast-forward holds, per step of the flow (nothing when no step holds any). */
+function innerOf(steps: readonly { block: SomeBlock }[]): Pick<ManifestFlow, "stepInner"> {
+  const inner = steps.map((s) => {
+    const b = s.block as { fastForward?: boolean; steps?: () => readonly { name: string }[] };
+    return b.fastForward === true && typeof b.steps === "function" ? { kind: "fast-forward" as const, steps: b.steps().map((i) => i.name) } : null;
+  });
+  return inner.some(Boolean) ? { stepInner: inner } : {};
 }
 
 /** The `.refused()` steps of a flow: which pages each opens and where the app is expected to land. */

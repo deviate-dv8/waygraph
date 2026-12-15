@@ -9,6 +9,8 @@ export interface StepShot {
   block: string;
   checkpoint: string;
   fullPage: boolean;
+  /** The step failed: the page as it was left, kept beside the step (not a page's look for the map). */
+  failed?: boolean;
 }
 
 type Keeper = (shot: StepShot) => Promise<void>;
@@ -43,5 +45,16 @@ export async function screenshotStep(page: Page, block: object, checkpoint: stri
     await keeper({ page, block: name, checkpoint, fullPage: !!wants.fullPage });
   } catch {
     // A screenshot is a record of the step, not part of it: a page that closed or a disk that's full doesn't fail it.
+  }
+}
+
+/** The page as a failed step left it, kept with the step (the run log's keeper); never fails, or hides, the failure. */
+export async function screenshotFailure(page: Page, block: string): Promise<void> {
+  const keeper = slot[KEEPER];
+  if (!keeper) return;
+  try {
+    await keeper({ page, block, checkpoint: "", fullPage: false, failed: true });
+  } catch {
+    // The page closed with the failure, or the disk is full: the error itself is what counts.
   }
 }

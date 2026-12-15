@@ -86,3 +86,14 @@ test("the manifest lists each page with what it holds: moves by key, what it cov
   expect(fill.source!.endLine - fill.source!.line).toBeLessThan(15);
   expect(JSON.parse(JSON.stringify(m))).toEqual(m);
 });
+
+test("a fast-forward step lists the steps it holds, so Studio can frame them", async () => {
+  const m = await buildManifest(join(examples, "saucedemo"));
+  const checkout = m.flows.find((f) => f.exportName === "checkoutFlow")!;
+  const at = checkout.stepInner!.findIndex(Boolean);
+  expect(checkout.steps[at]).toMatch(/^ff-\d+$/);
+  expect(checkout.stepInner![at]).toMatchObject({ kind: "fast-forward" });
+  expect(checkout.stepInner![at]!.steps.length).toBeGreaterThan(1);
+  // A flow with no fast-forward has none to list.
+  expect(m.flows.find((f) => f.exportName === "loginFlow")!.stepInner).toBeUndefined();
+});

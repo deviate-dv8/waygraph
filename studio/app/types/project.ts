@@ -152,6 +152,8 @@ export type ManifestFlow = {
   panes?: { name: string; as?: string; device?: Json; with?: string }[]
   /** The pane each step plays in. */
   stepPanes?: (string | null)[]
+  /** For each entry of `steps` that holds other steps (a fast-forward), what it holds; null for any other. Missing when none does. */
+  stepInner?: ({ kind: 'fast-forward'; steps: string[] } | null)[]
 }
 
 export type ManifestReadBlock = {
