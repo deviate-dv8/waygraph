@@ -176,6 +176,10 @@ Example warnings:
 
 When you see these, author the missing Block — do not keep clicking raw primitives.
 
+## Flows with panes (split view)
+
+A flow with `panes` plays two or more pages at once (two people, or the app and a mail catcher). When you read a run or a failure, the step names its pane (`approve (in admin, as admin)`) and the run log's `step:start` has a `pane` field; read the pane's own page state, not the other's. To watch one, `waygraph demo <flow>` shows the panes side by side (`--split windows` for real windows). Don't add a second flow or a manual sign-out to fake a second person: author it as panes (`waygraph --skill-convention`, "Split view").
+
 ## Session reachability (multi-pane / wrong cwd)
 
 Session ids are registered globally under `/tmp/waygraph-auto/` as well as `<project>/.waygraph-auto/`. If `auto status` says unreachable:

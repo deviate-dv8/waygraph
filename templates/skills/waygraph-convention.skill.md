@@ -80,8 +80,6 @@ let a Block or flow do it. A gap reported is fixed once; a gap worked around is 
   and `labels`. A flow over many data cases declares `map({ input })`; exports that differ only by data are a smell.
 - Several Methods of one page: `.on(Page, (p) => p.fill("x").submit())`. Steps reused across flows: `steps(Page, (m) => …)`, or `steps("Sign in as the shopper", Page, (m) => …)` when they should read as one block in Studio, played with
   `.steps(part)`. A flow about one outcome says `{ lands: X }`, never a cast; to follow every outcome use `.branch()`.
-- **Two people in one scenario are panes** (`pane("admin", { as: Admin })`, `map({ panes })`, `.in(pane)`), never two flows or a
-  sign-out in the middle ([Split view](https://deviate-dv8.github.io/waygraph/guides/split-view)).
 - **A flow that starts signed in runs `as` an account.** Give it a `ttl` a little under the app's session length, and
   `stillIn: [Trait…]` when the app can end a session early.
 - **Labels are typed in the config** (`labels: ["smoke", { name: "auth", flows: [...] }]`); a `/` puts one under another (`checkout/guest`), and `{ name, after: "setup" }` makes its flows wait for another label's, never an ordering written into flows or a script; `regression` leaves labelled flows out of
@@ -95,6 +93,30 @@ let a Block or flow do it. A gap reported is fixed once; a gap worked around is 
 - **Environment values come from `.env`** (`defineConfig(({ env }) => ({ baseUrl: env.BASE_URL }))`, `--env staging`); another config
   is `config/waygraph.<name>.config.ts`, chosen with `--config`. Project settings live in `config/waygraph.config.ts`, and flows
   import `engine` from it; there is no `playwright.config.ts`.
+
+## Split view: two people, or the app and a helper, in one flow
+
+Anything that has two sides at once (a planner requests and an admin approves, one sends and one receives, signup plus the mail catcher) is **one flow with panes**, never two flows, a sign-out and sign-in in the middle, or a copy of the flow.
+
+```ts
+export const PlannerPane = pane("planner", { as: Planner });          // a value, declared once, shared by flows
+export const AdminPane = pane("admin", { as: Admin });
+export const approvalFlow = engine
+  .map({ panes: [PlannerPane, AdminPane] })
+  .in(PlannerPane).gotoPage(Registry).method(Registry.do.requestRepair)
+  .in(AdminPane).gotoPage(Requests).method(Requests.do.approve)
+  .in(PlannerPane).gotoPage(Registry, { expect: [Machine.status.is("Approved")] });
+```
+
+- A pane is a page in its own browser context (own cookies, signed-in person, device). Options: `as: Account`, `device: "mobile"`, `baseUrl`, `with: OtherPane` (a second tab of the same person: the app and the mail catcher).
+- `.in(pane)` says where the next steps act, until the next `.in()`; each pane keeps its own page, so TypeScript checks every step against where **its** pane is. Blocks don't change: a Block acts on a page, the flow says which.
+- Panes share the flow's mem (what one side makes the other reads) but each person has their own states and `account({ mem })`. `.close(pane)` goes back to one screen; `.in()` it again later and it opens afresh.
+- A failure names its pane: `approve (in admin, as admin)`; the run log says each step's pane.
+- Watch it: `waygraph demo <flow>` shows the panes side by side on one stage (one window, one video, the acting pane outlined); `--split windows` puts each in a real window; `--video --video-panes` also records each pane on its own. `run` and `test` play them with no stage.
+- The same flow two ways is `--compare`, never a copy: `waygraph demo <flow> --compare as=planner,admin | device=desktop,mobile | config=staging,default` plays it twice side by side, step by step, logs where the sides differ (`compare:diff`) and fails only on failures.
+- Studio draws a flow with panes as lanes, one per pane.
+
+Pointers: [Split view](https://deviate-dv8.github.io/waygraph/guides/split-view), [Accounts](https://deviate-dv8.github.io/waygraph/guides/accounts).
 
 ## Block kinds and folders
 
