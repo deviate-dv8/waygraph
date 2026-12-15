@@ -7,6 +7,7 @@ import type { Plugin } from "vite";
 const STYLESHEET = fileURLToPath(new URL("../src/demo/overlay/ui/stylesheet.ts", import.meta.url));
 const PLAYWRIGHT_STUB = fileURLToPath(new URL("./playwright-stub.ts", import.meta.url));
 const ASYNC_HOOKS_STUB = fileURLToPath(new URL("./async-hooks-stub.ts", import.meta.url));
+const VOICE_STUB = fileURLToPath(new URL("./voice-stub.ts", import.meta.url));
 const TIMERS_STUB = fileURLToPath(new URL("./timers-stub.ts", import.meta.url));
 
 /** `ui/stylesheet.ts` reads the built CSS from disk; in Storybook it is built on the fly, and again on every change. */
@@ -16,6 +17,7 @@ function overlayStylesheet(): Plugin {
     enforce: "pre",
     resolveId(id, importer) {
       if (id.endsWith("/stylesheet.js") && importer?.includes("/src/demo/overlay/")) return STYLESHEET;
+      if (id.endsWith("/runtime/voice.js") && importer?.includes("/src/demo/")) return VOICE_STUB;
       return null;
     },
     async load(id) {
