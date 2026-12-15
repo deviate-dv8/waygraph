@@ -78,7 +78,7 @@ let a Block or flow do it. A gap reported is fixed once; a gap worked around is 
   `#map/`, `#states/` names; no file is imported for its side effect.
 - **One flow per scenario**, in `src/flows/<page>/<outcome>.flow.ts`, exported as `<page><Outcome>Flow`, with `title`, `description`
   and `labels`. A flow over many data cases declares `map({ input })`; exports that differ only by data are a smell.
-- Several Methods of one page: `.on(Page, (p) => p.fill("x").submit())`. Steps reused across flows: `steps(Page, (m) => …)`, played with
+- Several Methods of one page: `.on(Page, (p) => p.fill("x").submit())`. Steps reused across flows: `steps(Page, (m) => …)`, or `steps("Sign in as the shopper", Page, (m) => …)` when they should read as one block in Studio, played with
   `.steps(part)`. A flow about one outcome says `{ lands: X }`, never a cast; to follow every outcome use `.branch()`.
 - **Two people in one scenario are panes** (`pane("admin", { as: Admin })`, `map({ panes })`, `.in(pane)`), never two flows or a
   sign-out in the middle ([Split view](https://deviate-dv8.github.io/waygraph/guides/split-view)).

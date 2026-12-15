@@ -22,6 +22,7 @@ import type { MemKey, MemPage } from "../mem/mem.js";
 import type { Expected, Trait } from "../trait/trait.js";
 import type { Flow, FlowSettings } from "./flow.js";
 import type { Steps } from "./map-part.js";
+import { inGroup, nextGroupId } from "../block/group.js";
 import type { ExpectList } from "../block/kinds/expect.js";
 import type { BrowserContext, Page } from "@playwright/test";
 import type { RunGraphOptions } from "../run/run.js";
@@ -325,8 +326,11 @@ export class MapBuilder<
    * @example const addToCart = steps(Inventory, (m) => m.method(AddItemBlock, { expect: [ExpectBadgeBlock] })); map().gotoPage(NavInventoryBlock).steps(addToCart)
    */
   steps<NextOut extends Checkpoint<string>>(part: Steps<Out, NextOut>): MapBuilder<NextOut, Names, P, A> {
-    let next = this.appendStep<NextOut>(part.blocks[0] as SomeBlock);
-    for (const block of part.blocks.slice(1)) next = next.appendStep<NextOut>(block);
+    // A named part's steps carry its name (and this play of it), so the run log and Studio group them.
+    const group = part.name === undefined ? undefined : { name: part.name, id: nextGroupId() };
+    const own = (block: SomeBlock) => (group ? inGroup(block, group) : block);
+    let next = this.appendStep<NextOut>(own(part.blocks[0] as SomeBlock));
+    for (const block of part.blocks.slice(1)) next = next.appendStep<NextOut>(own(block));
     next = next.next({ provided: [...new Set([...next.at.provided, ...part.provided])] });
     return part.cleanup.length ? next.withCleanup(part.cleanup) : next;
   }

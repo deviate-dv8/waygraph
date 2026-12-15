@@ -19,6 +19,7 @@ const props = defineProps<{
     diffs?: string[]
     /** A folded group: how many steps it holds. */
     folded?: number
+    foldKey?: string
     virtual?: boolean
   }
 }>()
@@ -68,6 +69,9 @@ const stroke = () =>
       <div class="flex items-center justify-between gap-2 text-xs text-(--ink-soft)">
         <span
           ><template v-if="props.data.virtual">in the fast-forward</template
+          ><template v-else-if="props.data.folded">{{
+            props.data.kind === 'group' ? 'group' : 'fast-forward'
+          }}</template
           ><template v-else>step {{ props.data.index + 1 }} · {{ props.data.kind }}</template
           ><template v-if="props.data.pane"> · in {{ props.data.pane }}</template></span
         >

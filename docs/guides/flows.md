@@ -95,8 +95,17 @@ export const logDisruption = steps(DisruptionLog, (m) =>
 engine.map().gotoPage(LogPage).steps(logDisruption).gotoPage(LogPage).steps(logDisruption);
 ```
 
-A part is typed from the page it starts on, so it doesn't compile where it can't start. For signing in, use an
+A part is typed from the page it starts on, so it doesn't compile where it can't start. For signing in as a person, use an
 [account](/guides/accounts) instead.
+
+Give a part a name and Studio draws its steps as one folded block (click it to open the steps), and the run log says which steps belong to
+it. The same part twice is two groups. A long flow reads as a handful of blocks:
+
+```ts
+export const signInAsShopper = steps("Sign in as the shopper", Login, (m) =>
+  m.method(Login.do.fillUsername).method(Login.do.fillPassword).method(Login.do.submitLogin, { lands: Inventory.checkpoint }),
+);
+```
 
 ## Two possible outcomes
 

@@ -83,6 +83,7 @@ const pipeline = computed(() =>
     pane: s.pane ?? null,
     diffs: s.diffs ?? [],
     parent: s.parent,
+    group: s.group,
   }))
 )
 const step = computed(() =>

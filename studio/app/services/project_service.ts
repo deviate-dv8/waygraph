@@ -298,6 +298,14 @@ function show(value: Json | undefined): string {
   return text.length > 60 ? `${text.slice(0, 57)}...` : text
 }
 
+/** The named part a step belongs to, as the run log wrote it. */
+function groupOf(value: unknown): { name: string; id: number } | null {
+  const g = value as { name?: unknown; id?: unknown } | undefined
+  return g && typeof g.name === 'string' && typeof g.id === 'number'
+    ? { name: g.name, id: g.id }
+    : null
+}
+
 function foldSteps(events: RunEvent[]): RunStep[] {
   const steps: RunStep[] = []
   for (const e of events) {
@@ -318,6 +326,7 @@ function foldSteps(events: RunEvent[]): RunStep[] {
         cleanup: e.cleanup === true,
         given: e.given === true,
         parent: typeof e.parent === 'number' ? e.parent : null,
+        group: groupOf(e.group),
         pane: typeof e.pane === 'string' ? e.pane : null,
         diffs: [],
         calls: [],

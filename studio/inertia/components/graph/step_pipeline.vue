@@ -21,6 +21,8 @@ export interface PipelineStep {
   diffs?: string[]
   /** The step (by index) this one is part of: a fast-forward or a group, drawn as a frame around its steps. */
   parent?: number | null
+  /** The named part of the flow (`steps("name", …)`) it belongs to, and which play of it: its steps are drawn as one group. */
+  group?: { name: string; id: number } | null
   /** A flow's step that holds other steps by name (its own steps aren't played yet): drawn the same. */
   inner?: { kind: 'fast-forward' | 'group'; steps: string[] } | null
   /** A step a flow's group holds, shown by name only: not numbered, not selectable. */
@@ -66,9 +68,76 @@ const childrenOf = computed(() => {
 /** Every step beneath one, nested groups flattened, the groups themselves left out. */
 const leavesOf = (i: number): number[] =>
   (childrenOf.value.get(i) ?? []).flatMap((c) => (childrenOf.value.has(c) ? leavesOf(c) : [c]))
-/** The groups the viewer flipped from how they start: a fast-forward open, a group folded. */
-const flipped = ref(new Set<number>())
-const foldedAt = (i: number) => (groupKindOf(props.steps[i]!) === 'group') !== flipped.value.has(i)
+
+/** Steps drawn together: what a fast-forward holds (played, or only named), or the steps of one play of a named part. */
+interface Unit {
+  key: string
+  kind: 'fast-forward' | 'group'
+  label: string
+  /** The steps by index (they are played). */
+  members: number[]
+  /** Or by name, from a flow's fast-forward that holds them. */
+  names: string[]
+  /** The step that stands for it when folded, if the log has one (a fast-forward's own). */
+  head: number | null
+}
+const units = computed(() => {
+  const out = new Map<number, Unit>()
+  props.steps.forEach((s, i) => {
+    if (s.parent !== null && s.parent !== undefined && props.steps[s.parent]) return
+    const members = leavesOf(i)
+    if (members.length || s.inner?.steps.length) {
+      out.set(i, {
+        key: `ff:${i}`,
+        kind: groupKindOf(s),
+        label: groupKindOf(s) === 'fast-forward' ? 'fast-forward' : s.name,
+        members,
+        names: s.inner?.steps ?? [],
+        head: i,
+      })
+    }
+  })
+  // A named part: its steps, in a row, that share one play of it.
+  props.steps.forEach((s, i) => {
+    if (!s.group || out.has(i) || (s.parent !== null && s.parent !== undefined)) return
+    const first = [...out.values()].find((u) => u.key === `g:${s.group!.id}`)
+    if (first) first.members.push(i)
+    else
+      out.set(i, {
+        key: `g:${s.group.id}`,
+        kind: 'group',
+        label: s.group.name,
+        members: [i],
+        names: [],
+        head: null,
+      })
+  })
+  return out
+})
+const unitOf = computed(() => {
+  const map = new Map<number, Unit>()
+  for (const [i, u] of units.value) {
+    map.set(i, u)
+    for (const m of u.members) map.set(m, u)
+  }
+  return map
+})
+/** The groups the viewer flipped from how they start: a fast-forward open, a named group folded. */
+const flipped = ref(new Set<string>())
+const foldedUnit = (u: Unit) => (u.kind === 'group') !== flipped.value.has(u.key)
+/** How a group went, from its steps. */
+const statusOf = (u: Unit): PipelineStep['status'] => {
+  const all = [...u.members, ...(u.head !== null ? [u.head] : [])].map(
+    (i) => props.steps[i]!.status
+  )
+  return all.includes('failed')
+    ? 'failed'
+    : all.includes('running')
+      ? 'running'
+      : all.length && all.every((x) => x === 'passed')
+        ? 'passed'
+        : undefined
+}
 
 const FRAME_TOP = 44
 const FRAME_PAD = 30
@@ -80,37 +149,56 @@ const layout = computed(() => {
     step: PipelineStep
     index: number | null
     col: number
-    group?: number
-    folded?: boolean
+    folded?: number
   }[] = []
-  const frames: { group: number; first: number; last: number }[] = []
+  const frames: { unit: Unit; first: number; last: number }[] = []
+  const done = new Set<string>()
   let col = 0
   props.steps.forEach((s, i) => {
     if (s.parent !== null && s.parent !== undefined && props.steps[s.parent]) return
-    const real = leavesOf(i)
-    const names = real.length ? [] : (s.inner?.steps ?? [])
-    const size = real.length || names.length
-    if (!size) {
+    const u = unitOf.value.get(i)
+    if (!u) {
       placed.push({ id: String(i), step: s, index: i, col: col++ })
       return
     }
-    if (foldedAt(i)) {
-      placed.push({ id: String(i), step: s, index: i, col: col++, group: i, folded: true })
+    if (done.has(u.key)) return
+    done.add(u.key)
+    const size = u.members.length || u.names.length
+    if (foldedUnit(u)) {
+      const stand =
+        u.head !== null
+          ? props.steps[u.head]!
+          : {
+              name: u.label,
+              kind: 'group',
+              description: '',
+              expects: [] as string[],
+              status: statusOf(u),
+            }
+      placed.push({
+        id: `fold:${u.key}`,
+        step: { ...stand, status: statusOf(u) },
+        index: u.head,
+        col: col++,
+        folded: size,
+      })
       return
     }
     // A frame stays in one row when it can, else starts on a row of its own.
     if (col % ROW !== 0 && (col % ROW) + size > ROW) col += ROW - (col % ROW)
     const first = col
-    real.forEach((c) => placed.push({ id: String(c), step: props.steps[c]!, index: c, col: col++ }))
-    names.forEach((name, j) =>
+    u.members.forEach((m) =>
+      placed.push({ id: String(m), step: props.steps[m]!, index: m, col: col++ })
+    )
+    u.names.forEach((name, j) =>
       placed.push({
-        id: `${i}.${j}`,
+        id: `${u.key}.${j}`,
         step: { name, kind: 'step', description: '', expects: [], status: s.status, virtual: true },
         index: null,
         col: col++,
       })
     )
-    frames.push({ group: i, first, last: col - 1 })
+    frames.push({ unit: u, first, last: col - 1 })
     if (size > ROW) col += ROW - (col % ROW || ROW)
   })
   return { placed, frames }
@@ -149,9 +237,7 @@ const nodes = computed<Node[]>(() => {
       ...p.step,
       index: p.index ?? 0,
       selected: p.index !== null && props.selected === p.index,
-      ...(p.folded
-        ? { folded: leavesOf(p.group!).length || (p.step.inner?.steps.length ?? 0) }
-        : {}),
+      ...(p.folded ? { folded: p.folded, foldKey: p.id.slice(5) } : {}),
     },
     ...(p.index === null ? { selectable: false } : {}),
   }))
@@ -160,22 +246,19 @@ const nodes = computed<Node[]>(() => {
     const rows = Math.floor(f.last / ROW) - Math.floor(f.first / ROW)
     const cols = rows ? ROW : f.last - f.first + 1
     return {
-      id: `frame:${f.group}`,
+      id: `frame:${f.unit.key}`,
       type: 'frame',
       position: {
         x: (rows ? 0 : from.x) - FRAME_PAD,
         y: from.y - FRAME_TOP - (f.first % 2 ? 30 : 0),
       },
       data: {
-        label:
-          groupKindOf(props.steps[f.group]!) === 'fast-forward'
-            ? 'fast-forward'
-            : props.steps[f.group]!.name,
-        kind: groupKindOf(props.steps[f.group]!),
+        label: f.unit.label,
+        kind: f.unit.kind,
         count: f.last - f.first + 1,
         width: (cols - 1) * GAP_X + NODE_W + FRAME_PAD * 2,
         height: (rows + 1) * rowHeight.value - 60 + FRAME_TOP,
-        status: props.steps[f.group]!.status,
+        status: statusOf(f.unit),
       },
       zIndex: -1,
       draggable: false,
@@ -205,9 +288,9 @@ const edges = computed<Edge[]>(() => {
   }))
 })
 /** A click on a frame's header, or on a folded group, folds or unfolds it. */
-function toggle(group: number) {
+function toggle(key: string) {
   const next = new Set(flipped.value)
-  if (!next.delete(group)) next.add(group)
+  if (!next.delete(key)) next.add(key)
   flipped.value = next
 }
 </script>
@@ -224,9 +307,9 @@ function toggle(group: number) {
     @nodes-initialized="fit"
     @node-click="
       ({ node }) => {
-        if (node.type === 'frame') return toggle(Number(node.id.slice(6)))
+        if (node.type === 'frame') return toggle(node.id.slice(6))
         if (node.type !== 'step' || node.id.includes('.')) return
-        if (node.data.folded) return toggle(Number(node.id))
+        if (node.data.folded) return toggle(node.data.foldKey)
         emit('select', Number(node.id) === props.selected ? null : Number(node.id))
       }
     "

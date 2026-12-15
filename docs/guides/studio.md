@@ -62,7 +62,7 @@ the Run button; it is sent in the environment, so a password never shows in the 
 
 ![checkoutFlow: nine steps, and its newest run](/studio/flow.jpg)
 
-A [precondition](./preconditions) and a refused step each have their own icon and colour, on the canvas and in a run. A fast-forward is drawn as a dashed frame around the steps it holds, on the flow and in a run; click its header to fold it.
+A [precondition](./preconditions) and a refused step each have their own icon and colour, on the canvas and in a run. A fast-forward is drawn as a dashed frame around the steps it holds, on the flow and in a run; click its header to fold it. A part with a name (`steps("Sign in as the shopper", …)`) is one folded block: click it to open its steps, so a flow that signs in the same eight steps every time shows one.
 
 ### Playing a flow
 

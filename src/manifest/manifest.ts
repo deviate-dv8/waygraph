@@ -11,6 +11,7 @@ import { readBlockShape, type ReadShape } from "../engine/read/read-block.js";
 import { pageUrls, urlOf } from "./urls.js";
 import { describeExpectations } from "../engine/run/expect.js";
 import type { SomeBlock } from "../engine/block/some-block.js";
+import { groupOf } from "../engine/block/group.js";
 import type { Trait } from "../engine/trait/trait.js";
 import { walkDir } from "./scan.js";
 import { forgetSources, selectorEntries, selectorFilesUnder, selectorsUsed, spanOf, type SelectorEntry, type SourceSpan } from "./selectors.js";
@@ -134,6 +135,8 @@ export interface ManifestFlow {
   stepPanes?: (string | null)[];
   /** For each entry of `steps` that holds other steps (a fast-forward), what it holds; null for any other. Missing when none does. */
   stepInner?: ({ kind: "fast-forward"; steps: string[] } | null)[];
+  /** For each entry of `steps` that belongs to a named part (`steps("name", …)`), the part and which play of it; null for any other. Missing when none does. */
+  stepGroups?: ({ name: string; id: number } | null)[];
 }
 
 /** A Read Block: which Checkpoints it reads and the shape of what it returns. */
@@ -322,6 +325,7 @@ export function manifestFromScan(scan: ProjectScan, labels?: Labels, regression?
       }),
       stepExpects: flow.blocks().map((s) => describeExpectations(s.block)),
       ...innerOf(flow.blocks()),
+      ...groupsOf(flow.blocks()),
       inputs: flowInputs(flow.blocks(), flow.memStub === true),
       ...(flow.baseUrl ? { baseUrl: flow.baseUrl } : {}),
       ...(flow.exclusive ? { exclusive: true as const } : {}),
@@ -439,6 +443,12 @@ function innerOf(steps: readonly { block: SomeBlock }[]): Pick<ManifestFlow, "st
     return b.fastForward === true && typeof b.steps === "function" ? { kind: "fast-forward" as const, steps: b.steps().map((i) => i.name) } : null;
   });
   return inner.some(Boolean) ? { stepInner: inner } : {};
+}
+
+/** The named part each step belongs to (`steps("name", …)`), when any does. */
+function groupsOf(steps: readonly { block: SomeBlock }[]): Pick<ManifestFlow, "stepGroups"> {
+  const groups = steps.map((s) => groupOf(s.block) ?? null);
+  return groups.some(Boolean) ? { stepGroups: groups } : {};
 }
 
 /** The `.refused()` steps of a flow: which pages each opens and where the app is expected to land. */

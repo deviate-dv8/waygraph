@@ -154,6 +154,8 @@ export type ManifestFlow = {
   stepPanes?: (string | null)[]
   /** For each entry of `steps` that holds other steps (a fast-forward), what it holds; null for any other. Missing when none does. */
   stepInner?: ({ kind: 'fast-forward'; steps: string[] } | null)[]
+  /** For each entry of `steps` that belongs to a named part (`steps('name', …)`), the part and which play of it; null for any other. */
+  stepGroups?: ({ name: string; id: number } | null)[]
 }
 
 export type ManifestReadBlock = {
@@ -328,6 +330,8 @@ export type RunStep = {
   screenshot: string | null
   /** The pane it played in, in a flow with panes or a compared run. */
   pane: string | null
+  /** The named part of the flow (`steps('name', …)`) it belongs to, and which play of it. */
+  group: { name: string; id: number } | null
   /** In a compared run (`--compare`): where the two sides differed after this step, in words. */
   diffs: string[]
 }

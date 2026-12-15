@@ -20,6 +20,7 @@ const step = (block: string, status: RunStep['status'], ms: number): RunStep =>
     parent: null,
     screenshot: null,
     pane: null,
+    group: null,
     diffs: [],
     calls: [],
   }) as RunStep

@@ -6,6 +6,7 @@ import { Start } from "../checkpoint/checkpoint.js";
 import type { Block } from "../block/block.js";
 import type { Checkpoint } from "../checkpoint/checkpoint.js";
 import { runExpect } from "./expect.js";
+import { groupOf } from "../block/group.js";
 import { screenshotFailure, screenshotStep } from "./screenshot.js";
 import { applyStates } from "../mem/state.js";
 import { watchCalls } from "./calls.js";
@@ -113,7 +114,7 @@ async function playGraph(
       playedOn = actPage;
       playing = current.name;
       const actInput = isConnected(current) ? input : stepInput(current, page, input);
-      if (!isConnected(current)) stepStarted(current.name, blockKindOf(current), actInput.__state, stepRoleOf(current), paneName(current));
+      if (!isConnected(current)) stepStarted(current.name, blockKindOf(current), actInput.__state, stepRoleOf(current), paneName(current), groupOf(current));
       watchCalls(actPage, paneName(current));
       await syncInterrupts(actPage, actInput.__state);
       // A page in an iframe: its Blocks see locators scoped to the frame (the page's own checks and read, below, too).

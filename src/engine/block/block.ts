@@ -285,7 +285,7 @@ export function copyWaygraphRuntime(from: object, to: object): void {
     "__waygraphNeeds",
     "__waygraphSets",
     "__waygraphLayout",
-    "__waygraphPane",
+    "__waygraphPane", "__waygraphGroup",
     "__waygraphCloses",
     ...PAGE_FIELDS,
   ] as const) {
