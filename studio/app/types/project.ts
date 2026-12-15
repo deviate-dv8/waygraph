@@ -207,6 +207,10 @@ export type Manifest = {
     name: string
     description?: string
     flows?: string[]
+    /** The labels it waits for (its own `after` and its ancestors'): its flows start once theirs ended. */
+    after?: string[]
+    /** The label it sits under (`checkout` for `checkout/guest`). */
+    parent?: string
     declared: boolean
     count: number
   }[]
@@ -482,6 +486,10 @@ export type ProjectOverview = {
     name: string
     description?: string
     flows?: string[]
+    /** The labels it waits for (its own `after` and its ancestors'): its flows start once theirs ended. */
+    after?: string[]
+    /** The label it sits under (`checkout` for `checkout/guest`). */
+    parent?: string
     declared: boolean
     count: number
   }[]

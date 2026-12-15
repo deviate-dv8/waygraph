@@ -26,3 +26,18 @@ const picked = new Engine(defineConfig({ labels: ["smoke", { name: "auth", flows
 export const pickedOk = picked.map({ labels: ["auth", "smoke"] });
 // @ts-expect-error: not a label of the config
 export const pickedTypo = picked.map({ labels: ["autth"] });
+
+// A label's path is its place: `checkout/guest` is a kind of `checkout`. The names are plain strings, so each completes and a typo fails.
+const tree = new Engine(
+  defineConfig({
+    labels: ["setup", "checkout", "checkout/guest", { name: "reports", after: ["checkout", "setup"] }],
+    regression: { exclude: ["checkout/guest"] },
+  }),
+);
+export const treeOk = tree.map({ labels: ["checkout/guest", "reports"] });
+// @ts-expect-error: no such label under checkout
+export const treeTypo = tree.map({ labels: ["checkout/gust"] });
+// @ts-expect-error: `after` names labels of the config, a typo fails
+export const afterTypo = defineConfig({ labels: ["setup", { name: "reports", after: "setpu" }] });
+// @ts-expect-error: and so does a list of them
+export const afterListTypo = defineConfig({ labels: ["setup", { name: "reports", after: ["setup", "setpu"] }] });

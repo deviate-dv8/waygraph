@@ -4,7 +4,7 @@ import { exportedNames, parseSource } from "../../manifest/source.js";
 import { relative, resolve } from "node:path";
 import { projectDirOf } from "../util.js";
 import { parseCommand } from "../args.js";
-import { flowLabels, normalizeLabels } from "../../manifest/labels.js";
+import { flowLabels, labelCovers, normalizeLabels } from "../../manifest/labels.js";
 import { chooseSet, leftOutOf } from "../../manifest/regression.js";
 import { importFresh, isFlowLike } from "../../manifest/scan.js";
 import { loadWaygraphConfig } from "../../runtime/waygraph-config.js";
@@ -54,9 +54,9 @@ export async function flowsWithLabels(projectDir: string, wanted: string): Promi
   const rows = await flowRows(projectDir);
   const asked = wanted.split(",").map((l) => l.trim()).filter(Boolean);
   const known = [...new Set(rows.flatMap((r) => r.its))].sort();
-  const unknown = asked.filter((l) => !known.includes(l));
+  const unknown = asked.filter((l) => !known.some((k) => labelCovers(l, k)));
   if (!asked.length || unknown.length) throw new Error(`${unknown.length ? `${unknown.join(", ")} isn't a label` : "--label needs a label"}; the labels: ${known.join(", ") || "none"}`);
-  return rows.filter((r) => r.its.some((l) => asked.includes(l)));
+  return rows.filter((r) => r.its.some((own) => asked.some((l) => labelCovers(l, own))));
 }
 
 /** Every flow, with its labels (the config's); `label` keeps only the flows with it. */

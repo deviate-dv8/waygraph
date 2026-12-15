@@ -76,3 +76,23 @@ test("an unpinned exclusive flow plays alone at the end, not in the claims", () 
 test("no environment, nothing may play", () => {
   assert.deepEqual(planPool(flows("a"), []).environments, []);
 });
+
+test("a flow that follows others is claimed after them, the longest of each rank first", () => {
+  const plan = planPool(
+    [
+      { name: "report", rank: 2, ms: 9000 },
+      { name: "guest", rank: 1, ms: 100 },
+      { name: "member", rank: 1, ms: 500 },
+      { name: "setup", rank: 0, ms: 50 },
+      { name: "free", ms: 10 },
+    ],
+    [A, B],
+  );
+  assert.deepEqual(plan.order.get(A), ["setup", "free", "member", "guest", "report"]);
+});
+
+test("a pinned flow is ordered by rank with the rest, and an exclusive one still goes last", () => {
+  const plan = planPool([{ name: "late", rank: 1, pin: A }, { name: "early", rank: 0, pin: A }, { name: "alone", pin: A, exclusive: true }, { name: "spread", rank: 0 }], [A, B]);
+  assert.deepEqual(plan.order.get(A)!.at(-1), "alone");
+  assert.ok(plan.order.get(A)!.indexOf("early") < plan.order.get(A)!.indexOf("late"));
+});

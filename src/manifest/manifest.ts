@@ -14,7 +14,7 @@ import type { SomeBlock } from "../engine/block/some-block.js";
 import type { Trait } from "../engine/trait/trait.js";
 import { walkDir } from "./scan.js";
 import { forgetSources, selectorEntries, selectorFilesUnder, selectorsUsed, spanOf, type SelectorEntry, type SourceSpan } from "./selectors.js";
-import { flowLabels, labelDescriptions, normalizeLabels, type Labels, type LabelsConfig } from "./labels.js";
+import { flowLabels, labelCovers, labelDeps, labelDescriptions, normalizeLabels, parentOf, type Labels, type LabelsConfig } from "./labels.js";
 import { leftOutOf, type RegressionSet } from "./regression.js";
 import { siteTree, type SiteTree } from "./site-map.js";
 import { loadLayouts, refreshLayoutRoutes } from "./layouts.js";
@@ -181,7 +181,7 @@ export interface Manifest {
   /** The config's regression sets and which flows each leaves out; missing when the config has none. */
   regression?: { sets: Record<string, { include?: string[]; exclude?: string[] }>; leftOut: Record<string, Record<string, string>> };
   /** Every label: declared in the config (with its description and the flows it picks) or only carried by flows. */
-  labelList: { name: string; description?: string; flows?: string[]; declared: boolean; count: number }[];
+  labelList: { name: string; description?: string; flows?: string[]; after?: string[]; parent?: string; declared: boolean; count: number }[];
   /** Every entry of the project's selector files (`_sel.ts`, `*.sel.ts`), file by file. */
   selectors: SelectorEntry[];
   skipped: ProjectScan["skipped"];
@@ -443,9 +443,19 @@ function refusedOf(infos: readonly { block: SomeBlock; given?: true; cleanup?: t
 function labelListOf(specs: LabelsConfig | undefined, flows: readonly ManifestFlow[]): Manifest["labelList"] {
   const declared = normalizeLabels(specs);
   const described = labelDescriptions(specs);
-  const count = (name: string) => flows.filter((f) => f.labels.includes(name)).length;
+  const waits = labelDeps(specs);
+  // A label counts the flows beneath it too: `checkout` has those of `checkout/guest`.
+  const count = (name: string) => flows.filter((f) => f.labels.some((own) => labelCovers(name, own))).length;
   const names = [...new Set([...Object.keys(declared), ...flows.flatMap((f) => f.labels)])];
-  return names.map((name) => ({ name, ...(described[name] ? { description: described[name] } : {}), ...(declared[name]?.length ? { flows: [...(declared[name] ?? [])] } : {}), declared: name in declared, count: count(name) }));
+  return names.map((name) => ({
+    name,
+    ...(described[name] ? { description: described[name] } : {}),
+    ...(declared[name]?.length ? { flows: [...(declared[name] ?? [])] } : {}),
+    ...(waits[name]?.length ? { after: waits[name] } : {}),
+    ...(parentOf(name) !== undefined ? { parent: parentOf(name)! } : {}),
+    declared: name in declared,
+    count: count(name),
+  }));
 }
 
 /** For each regression set, the flows it leaves out and why. */

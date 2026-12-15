@@ -52,7 +52,8 @@ export function playwrightConfigFrom(
 }
 
 /** A filter as the command line takes it: `/re/flags`, or a pattern matched in any case, as Playwright's `--grep` does. */
-function pattern(text: string): RegExp {
+/** A `--grep` as Playwright reads it: `/regex/flags`, or text matched anywhere, ignoring case. */
+export function pattern(text: string): RegExp {
   const literal = /^\/(.*)\/([gimsuy]*)$/.exec(text);
   return literal ? new RegExp(literal[1] ?? "", (literal[2] ?? "").replace("g", "")) : new RegExp(text, "i");
 }

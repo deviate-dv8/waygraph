@@ -27,6 +27,35 @@ waygraph demo --label showcase        # a demo of each, in order
 waygraph list --label auth            # which flows
 ```
 
+## Labels that sit under others, and labels that wait
+
+A `/` in a label's name makes a path, like folders: `checkout/guest` is a kind of `checkout`. Picking `checkout` (`--label`,
+`regression`) takes the flows of `checkout/guest` and `checkout/member` too. The names are plain strings, so each one completes in
+the editor and a typo is a compile error.
+
+`after` says what a label's flows wait for:
+
+```ts
+labels: [
+  "smoke",
+  "setup",
+  { name: "checkout", after: "setup" },       // a flow labelled checkout/* starts once every setup flow has ended
+  "checkout/guest",
+  "checkout/member",                          // guest and member play at the same time
+  { name: "reports", after: ["checkout", "setup"] },
+],
+```
+
+- A child waits for what its parent waits for.
+- A flow that waits is started with the others and waits for the flows it follows to end. It is not played when one of them didn't
+  pass, and is listed as skipped with the flow that blocked it. Retries don't un-block: the first result of a flow counts.
+- Only flows in this run count. `waygraph test --label reports` plays `reports` on its own, without waiting for flows it didn't pick.
+- Flows that wait for nothing, and siblings, play in parallel. Over several environments a free one claims the next flow whose
+  turn has come.
+- `waygraph check` names a label that waits for one that doesn't exist, a loop between labels, and `a/b` without `a`.
+- Waiting is about order only: each flow is its own process and mem isn't shared. A flow that needs what another made uses a
+  [precondition](/guides/preconditions).
+
 ## Leave flows out of the full run
 
 By default `waygraph test` plays every flow. Some can't be green on staging: they need an empty database, or rows seeded by hand. Label them and

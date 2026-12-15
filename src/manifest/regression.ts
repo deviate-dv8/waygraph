@@ -1,8 +1,8 @@
 // The full run's filter (`regression` in the config): which flows it plays, by the labels they carry. Every flow runs unless
 // a set says otherwise: `include` keeps only flows with one of its labels, then `exclude` drops flows with one of its.
-import type { Labels } from "./labels.js";
+import { labelCovers, type Labels } from "./labels.js";
 
-/** One set of labels. `include`: only flows carrying one of them; `exclude`: not the flows carrying one of them (it wins). */
+/** One set of labels. `include`: only flows carrying one of them (or one beneath it: `checkout` takes `checkout/guest`); `exclude`: not those (it wins). */
 export interface RegressionSet<Label extends string = string> {
   include?: readonly NoInfer<Label>[];
   exclude?: readonly NoInfer<Label>[];
@@ -42,14 +42,14 @@ export function chooseSet(config: RegressionConfig | undefined, name?: string, a
 /** Why a flow carrying `own` labels isn't in the set's run, or undefined when it is. */
 export function leftOutOf(set: RegressionSet | undefined, own: readonly string[]): string | undefined {
   if (!set) return undefined;
-  const hit = own.filter((label) => set.exclude?.includes(label));
+  const hit = own.filter((label) => set.exclude?.some((out) => labelCovers(out, label)));
   if (hit.length) return hit.join(", ");
-  if (set.include?.length && !own.some((label) => set.include?.includes(label))) return `not in ${set.include.join(", ")}`;
+  if (set.include?.length && !own.some((label) => set.include?.some((keep) => labelCovers(keep, label)))) return `not in ${set.include.join(", ")}`;
   return undefined;
 }
 
 /** A label named by a set that no config label or flow carries: a typo, or flows that moved. */
 export function unknownInSets(config: RegressionConfig | undefined, labels: Labels | undefined, flows: readonly { labels: readonly string[] }[]): { set: string; label: string }[] {
-  const known = (label: string) => label in (labels ?? {}) || flows.some((f) => f.labels.includes(label));
+  const known = (label: string) => label in (labels ?? {}) || flows.some((f) => f.labels.some((own) => labelCovers(label, own)));
   return Object.entries(regressionSets(config)).flatMap(([set, lists]) => [...(lists.include ?? []), ...(lists.exclude ?? [])].filter((label) => !known(label)).map((label) => ({ set, label })));
 }

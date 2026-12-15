@@ -11,6 +11,8 @@ export interface PoolFlow {
   exclusive?: boolean | undefined;
   /** How long it took last time, ms: the longest are claimed first; unknown counts as the average. */
   ms?: number | undefined;
+  /** How far down the labels' `after`s it sits (0: waits for nothing): flows of a lower rank are claimed first. */
+  rank?: number | undefined;
 }
 
 /** What each environment may play, in the order it claims them, and what plays alone at the end. */
@@ -35,14 +37,14 @@ export function planPool(flows: readonly PoolFlow[], urls: readonly string[]): P
   const reserved = new Set(environments.filter((url) => flows.some((f) => f.pin === url && f.exclusive === true)));
   const known = flows.flatMap((f) => (f.ms !== undefined ? [f.ms] : []));
   const average = known.length ? known.reduce((a, b) => a + b, 0) / known.length : 1;
-  const longestFirst = (list: readonly PoolFlow[]) => list.map((f, i) => ({ f, i })).sort((a, b) => (b.f.ms ?? average) - (a.f.ms ?? average) || a.i - b.i).map(({ f }) => f);
+  const longestFirst = (list: readonly PoolFlow[]) => list.map((f, i) => ({ f, i })).sort((a, b) => (a.f.rank ?? 0) - (b.f.rank ?? 0) || (b.f.ms ?? average) - (a.f.ms ?? average) || a.i - b.i).map(({ f }) => f);
   const spread = longestFirst(flows.filter((f) => !f.pin && !f.exclusive));
   const open = environments.filter((url) => !reserved.has(url));
   const order = new Map(
     environments.map((url) => {
       const mine = flows.filter((f) => f.pin === url);
       const mayTakeSpread = open.length === 0 || !reserved.has(url);
-      return [url, [...mine.filter((f) => !f.exclusive), ...(mayTakeSpread ? spread : []), ...mine.filter((f) => f.exclusive)].map((f) => f.name)];
+      return [url, [...longestFirst([...mine.filter((f) => !f.exclusive), ...(mayTakeSpread ? spread : [])]), ...mine.filter((f) => f.exclusive)].map((f) => f.name)];
     }),
   );
   return { environments, order, reserved, alone: flows.filter((f) => !f.pin && f.exclusive === true).map((f) => f.name) };

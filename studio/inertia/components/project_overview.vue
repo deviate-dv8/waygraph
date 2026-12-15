@@ -1,8 +1,16 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import type { ProjectOverview } from '#types/project'
 
 /** The project at a glance, as `waygraph info` prints it: where it points, what is in it, its labels, regression sets and accounts. */
 const props = defineProps<{ overview: ProjectOverview }>()
+
+/** How deep a label sits: `checkout/guest` is under `checkout`. */
+const depthOf = (name: string) => name.split('/').length - 1
+/** Labels in path order, so a label is followed by the ones beneath it. */
+const labels = computed(() =>
+  [...props.overview.labels].sort((a, b) => a.name.localeCompare(b.name))
+)
 </script>
 
 <template>
@@ -52,15 +60,25 @@ const props = defineProps<{ overview: ProjectOverview }>()
       </h3>
       <ul class="island divide-y divide-(--island-line)">
         <li
-          v-for="l in props.overview.labels"
+          v-for="l in labels"
           :key="l.name"
           class="flex flex-wrap items-center gap-2 px-3 py-2 text-sm"
         >
-          <UBadge :label="l.name" icon="i-lucide-tag" color="primary" variant="subtle" size="sm" />
+          <UBadge
+            :label="l.name"
+            icon="i-lucide-tag"
+            color="primary"
+            variant="subtle"
+            size="sm"
+            :style="{ marginLeft: `${depthOf(l.name) * 1.25}rem` }"
+          />
           <span class="text-xs text-(--ink-soft)"
             >{{ l.count }} {{ l.count === 1 ? 'flow' : 'flows' }}</span
           >
           <span v-if="l.description" class="text-sm">{{ l.description }}</span>
+          <span v-if="l.after?.length" class="text-xs text-(--ink-soft)"
+            >starts after {{ l.after.join(', ') }}</span
+          >
           <span v-if="l.flows?.length" class="font-mono text-xs text-(--ink-soft)"
             >picks {{ l.flows.join(', ') }}</span
           >

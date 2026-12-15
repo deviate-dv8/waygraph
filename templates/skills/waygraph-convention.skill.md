@@ -84,7 +84,7 @@ let a Block or flow do it. A gap reported is fixed once; a gap worked around is 
   sign-out in the middle ([Split view](https://deviate-dv8.github.io/waygraph/guides/split-view)).
 - **A flow that starts signed in runs `as` an account.** Give it a `ttl` a little under the app's session length, and
   `stillIn: [Trait…]` when the app can end a session early.
-- **Labels are typed in the config** (`labels: ["smoke", { name: "auth", flows: [...] }]`); `regression` leaves labelled flows out of
+- **Labels are typed in the config** (`labels: ["smoke", { name: "auth", flows: [...] }]`); a `/` puts one under another (`checkout/guest`), and `{ name, after: "setup" }` makes its flows wait for another label's, never an ordering written into flows or a script; `regression` leaves labelled flows out of
   the full run; `baseUrl` may be a list of environments, a flow pins one with `map({ baseUrl })`
   ([Regression](https://deviate-dv8.github.io/waygraph/guides/regression)).
 - **A negative case is `.refused(Page, LandsOn, [Trait…])`**, never `expectedFailure` and never a try/catch around `gotoPage`.

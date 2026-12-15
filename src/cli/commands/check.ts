@@ -11,7 +11,7 @@ import { parseRunFlags } from "../flags.js";
 import { walkDir } from "../../manifest/scan.js";
 import { collectPracticeWarnings, practiceKindLabel } from "../../analysis/practices-check.js";
 import type { PracticeWarning } from "../../analysis/practices-check.js";
-import { emptyLabels, normalizeLabels } from "../../manifest/labels.js";
+import { emptyLabels, labelProblems, normalizeLabels } from "../../manifest/labels.js";
 import { unknownInSets } from "../../manifest/regression.js";
 import { loadWaygraphConfig, resolveBaseUrls } from "../../runtime/waygraph-config.js";
 
@@ -184,6 +184,7 @@ export async function checkCase(args: string[]): Promise<void> {
         console.warn(`waygraph check: label ${label} is declared but no flow carries it (${(labels[label] ?? []).join(", ") || "no patterns"}) - a typo, or the flows moved`);
       }
       const config = await loadWaygraphConfig(proj);
+      for (const problem of labelProblems(config?.labels)) console.warn(`waygraph check: labels: ${problem}`);
       for (const { set, label } of unknownInSets(config?.regression, labels, manifest.flows)) {
         console.warn(`waygraph check: regression (${set}) names ${label}, which no label of the config or flow carries - a typo, or the flows moved`);
       }

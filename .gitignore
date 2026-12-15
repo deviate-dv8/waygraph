@@ -6,7 +6,7 @@ dist/
 node_modules/
 .npm-debug.log*
 playwright-report/
-test-results/
+test-results*/
 *.tgz
 waygraph-artifact.html
 .waygraph-traverse/

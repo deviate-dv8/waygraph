@@ -2,7 +2,8 @@ import { configuredExtensions, loadWaygraphConfig } from "../../runtime/waygraph
 import { defaultRunLogDir, defaultSessionsDir } from "../../runtime/run-log.js";
 import { runInherited } from "../util.js";
 import { join } from "node:path";
-import { existsSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { regressionSets } from "../../manifest/regression.js";
 import { walkDir } from "../../manifest/scan.js";
 import { packageRoot } from "../util.js";
@@ -14,6 +15,8 @@ import { createServer } from "node:http";
 import { lastDurations } from "../../runtime/run-log.js";
 import { useProjectBaseUrl } from "../../runtime/waygraph-config.js";
 import { flowRows } from "./list.js";
+import { labelDeps } from "../../manifest/labels.js";
+import { flowRanks, flowWaits } from "../../runner/label-order.js";
 
 export async function testCase(args: string[]): Promise<void> {
       const rest = args.slice(1);
@@ -48,6 +51,16 @@ export async function testCase(args: string[]): Promise<void> {
       const namesSpec = rest.some((a) => /\.(spec|test)\.[cm]?[jt]sx?$/.test(a));
       const playFlows = specsAt < 0 && !namesSpec && (flowsAt >= 0 || walkDir(proj, /\.flow\.ts$/).length > 0);
       if (playFlows) setEnv("WAYGRAPH_FLOW_TESTS", "1");
+      // Labels that wait for others (`after`): the flows tell each other how they ended through a folder of this run's, which every
+      // environment's own `waygraph test` and every worker shares.
+      if (playFlows && envString("WAYGRAPH_GATE_DIR") === undefined && !rest.includes("--ui") && rest[0] !== "ui") {
+        const waits = Object.values(labelDeps((await loadWaygraphConfig(proj))?.labels)).some((after) => after.length > 0);
+        if (waits) {
+          const gate = mkdtempSync(join(tmpdir(), "waygraph-gate-"));
+          setEnv("WAYGRAPH_GATE_DIR", gate);
+          process.on("exit", () => rmSync(gate, { recursive: true, force: true }));
+        }
+      }
       // A baseUrl list (or a flow pinned to an environment): each environment plays its own flows, all at once, as its own `waygraph test`.
       if (playFlows && !envFlag("WAYGRAPH_BASE_URL_FORCED") && (await playOverEnvironments(proj, args))) return;
       // --regression <set>, --include a,b, --exclude c: which of the flows the full run plays (the config's `regression`).
@@ -83,7 +96,8 @@ export async function testCase(args: string[]): Promise<void> {
           console.error("waygraph test: --label and --grep pick tests both ways; use one");
           process.exit(1);
         }
-        rest.push("--grep", wanted.map((l) => `@${l}\\b`).join("|"));
+        // The label itself or one beneath it (`checkout` takes `checkout/guest`), not another that only starts the same (`checkout-old`).
+        rest.push("--grep", wanted.map((l) => `@${l.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?=/|\\s|$)`).join("|"));
       }
       // Playing flows, the filters go on the flows projects (runtime/playwright-config.ts), not the command line: the
       // exclusive flows' project depends on the rest, and Playwright runs a dependency unfiltered.
@@ -147,7 +161,10 @@ async function playOverEnvironments(proj: string, args: string[]): Promise<boole
   if (pool.length < 2 && !rows.some((r) => r.pin)) return false;
   const durations = lastDurations(proj);
   const key = (r: { rel: string; name: string }) => `${r.rel}#${r.name}`;
-  const plan = planPool(rows.map((r) => ({ name: key(r), pin: r.pin, exclusive: r.exclusive, ms: durations.get(r.name) })), pool.length ? pool : urlsOf(envString("WAYGRAPH_BASE_URL")));
+  // Flows that wait for others are claimed after them: an environment never sits on a flow whose wait is queued behind it.
+  const orderable = rows.map((r) => ({ key: key(r), labels: r.its }));
+  const ranks = flowRanks(orderable, flowWaits(orderable, labelDeps((await loadWaygraphConfig(proj))?.labels)));
+  const plan = planPool(rows.map((r) => ({ name: key(r), pin: r.pin, exclusive: r.exclusive, ms: durations.get(r.name), rank: ranks.get(key(r)) })), pool.length ? pool : urlsOf(envString("WAYGRAPH_BASE_URL")));
   const claims = new Claims(plan);
   const server = createServer((req, res) => {
     const asked = new URL(req.url ?? "/", "http://claims");
