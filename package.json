@@ -88,6 +88,7 @@
     "@adonisjs/vite": "^6.0.2",
     "@tuyau/core": "^1.2.2",
     "@vinejs/vine": "^4.4.0",
+    "commander": "^15.1.0",
     "edge.js": "^6.5.1",
     "picomatch": "^4.0.7",
     "reflect-metadata": "^0.2.2",

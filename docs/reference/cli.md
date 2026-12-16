@@ -1,7 +1,6 @@
 # CLI
 
-`waygraph <command> [project]`: the project defaults to the current folder. `waygraph <command> --help` prints that
-command's flags, from the same table the CLI parses, so an unknown flag stops with the reason.
+`waygraph <command> [project]`: the project defaults to the current folder. `waygraph --help` lists the commands by group, `waygraph <command> --help` says what one does and lists its flags (from the same table the CLI parses, so an unknown flag stops with the reason), and a mistyped command suggests the closest (`waygraph rnu`: did you mean run?). `waygraph --version` prints the version.
 
 ## Which command?
 

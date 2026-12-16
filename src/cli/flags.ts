@@ -102,7 +102,7 @@ export interface RunFlags {
 
 
 /** Which commands document an option in their help (the parser accepts every option for every command that parses run flags). */
-type HelpFor = "demo" | "run" | "session";
+export type HelpFor = "demo" | "run" | "session";
 
 /**
  * Every flag the run-style commands take: `parseArgs` reads them from this table, and `usage.ts` prints the demo / run

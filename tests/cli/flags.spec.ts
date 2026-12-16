@@ -44,7 +44,7 @@ test("run rejects --mini (demo only)", async () => {
 });
 
 test("help lists demo --fast and --full", async () => {
-  const { stdout } = await exec(node, [CLI, "--help"]);
+  const { stdout } = await exec(node, [CLI, "demo", "--help"]);
   expect(stdout).toMatch(/--fast/);
   expect(stdout).toMatch(/--full/);
   expect(stdout).toMatch(/--mini/);
@@ -55,11 +55,10 @@ test("help lists demo --fast and --full", async () => {
 });
 
 test("help lists try auto headed + auto:cli", async () => {
-  const { stdout } = await exec(node, [CLI, "--help"]);
+  const { stdout } = await exec(node, [CLI, "try", "--help"]);
   expect(stdout).toMatch(/try auto/);
   expect(stdout).toMatch(/try auto:cli/);
-  expect(stdout).toMatch(/Headed browser panel/);
-  expect(stdout).toMatch(/\.flow\.ts/);
+  expect(stdout).toMatch(/headed browser/);
 });
 
 test("run resolves .flow.ts path to export name before chain", async () => {

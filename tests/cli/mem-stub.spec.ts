@@ -55,7 +55,9 @@ test("--mem-stub alone does not silently succeed for a key with no registered ge
 });
 
 test("help lists --mem-stub for both run and demo", async () => {
-  const { stdout } = await exec(node, [CLI, "--help"]);
-  expect(stdout).toMatch(/--mem-stub/);
-  expect(stdout).toMatch(/registerMemStub/);
+  for (const command of ["run", "demo"]) {
+    const { stdout } = await exec(node, [CLI, command, "--help"]);
+    expect(stdout).toMatch(/--mem-stub/);
+    expect(stdout).toMatch(/registerMemStub/);
+  }
 });

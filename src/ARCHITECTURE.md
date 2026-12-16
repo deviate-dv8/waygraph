@@ -61,7 +61,7 @@ analysis/         graph, map-check, practices-check, check (validate, nav-escape
 runtime/          waygraph-config.ts (config/waygraph.config.ts), .env, full-launch + browser, extensions, web server, video folder,
                   run log, playwright config, global-flag (--config / --env)
 cli/              cli.ts (the `waygraph <command>` dispatcher), commands/ (one file per command; session.ts hands browser.ts,
-                  pilot.ts and session-ops.ts their parts), args (parseArgs tables), flags, usage, run-chain (spawns the runner)
+                  pilot.ts and session-ops.ts their parts), program (the command list: Commander routes and writes `--help`), args (parseArgs tables), flags, usage (browser's text), run-chain (spawns the runner)
 index.ts          the public API
 ```
 
@@ -88,7 +88,7 @@ the runtime through `engine/run/launch.ts` (`runtime/full-launch.ts`, loaded by 
 |---|---|
 | A new way to play steps (another mode) | a file in `runner/modes/` returning a `Mode`, picked in `runner/runner.ts` |
 | Something the demo shows before / after a step | `demo/stepper/before.ts` / `after.ts`, called from `stepper.ts` |
-| A CLI subcommand | `cli/commands/<name>.ts` exporting `<name>Case(args)` with its flags in an option table read by `parseCommand` (`cli/args.ts`), one `case` in `cli/cli.ts`, its lines in `cli/usage.ts` |
+| A CLI subcommand | `cli/commands/<name>.ts` exporting `<name>Case(args)` with its flags in an option table read by `parseCommand` (`cli/args.ts`), one entry in `cli/program.ts` (group, summary, usage, details, what runs): `waygraph --help`, `waygraph <command> --help` and "did you mean" come from it |
 | A CLI flag for run / demo | a row in `RUN_OPTIONS` (`cli/flags.ts`: parsed and printed in the help from there), the variable it sets in `engine/env.ts`'s registry, and `runner/options.ts` reads it |
 | A flow setting (`map({ … })`) | `MapBuilderOptions` in `engine/flow/map-options.ts`, `FlowSettings` / `withSettings` in `engine/flow/flow.ts`, the field on `Flow` |
 | A `define*Block` helper | `engine/block/kinds/<kind>.ts`; its step method in `map-builder.ts` if it can appear in a flow |
@@ -120,7 +120,7 @@ A feature is one row here, not a refactor. Everything in a row is edited in the 
 | A flow step method (`.method`, `.set`, `.finally`, `.refused`, …) | `flow/map-builder.ts` (and `map-steps.ts` for its wrapper) | `tests/core/` | `guides/flows.md` (the methods table) |
 | A run event or run-log field | `engine/run/events.ts` (+ the emitter), `manifest` when it's static | `tests/` for the event | `docs/reference/run-log.md` |
 | An error | `engine/errors.ts` (code, where/means/fix, message) | the spec that throws it | `docs/reference/` where the user meets it |
-| A CLI command or flag | `cli/commands/<name>.ts`, `cli/cli.ts`, `cli/usage.ts`, `cli/flags.ts` | `tests/cli/` | `docs/reference/cli.md` |
+| A CLI command or flag | `cli/commands/<name>.ts`, `cli/program.ts`, `cli/flags.ts` | `tests/cli/` | `docs/reference/cli.md` |
 | A `WAYGRAPH_*` variable | `engine/env.ts` only | | `docs/env.md` is generated (`npm run docs:api`) |
 | A check (`waygraph check`) | `analysis/<name>-check.ts`, wired in `analysis/check.ts` | `tests/unit/` or a fixture in `tests/fixtures/` | `guides/checks.md` |
 | Something the Map shows or verifies | `analysis/map-check.ts`, `manifest/` (`pages.ts`, `site-map.ts`), `cli/commands/gen.ts` / `init.ts` for what they write | `tests/manifest/` (the graph snapshot: regenerate with `WAYGRAPH_UPDATE_SNAPSHOT=1`) | `docs/reference/map.md`, `guides/project.md`, the scaffold |
