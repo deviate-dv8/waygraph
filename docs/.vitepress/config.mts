@@ -20,9 +20,9 @@ const node = pkg.engines.node.replace(/^>=\s*/, "");
 export default withMermaid(defineConfig({
   mermaid: {
     look: "handDrawn",
-    theme: "neutral",
+    theme: "base",
     fontFamily: "Kalam, cursive",
-    themeVariables: { fontSize: "17px" },
+    themeVariables: { fontSize: "17px", primaryColor: "#d9eaff", primaryBorderColor: "#007aff", primaryTextColor: "#1c1c1e", lineColor: "#5c616b", secondaryColor: "#eef6ff", tertiaryColor: "#ffffff" },
     // Tight spacing: a row of steps fits the column without shrinking its labels to nothing.
     flowchart: { padding: 10, nodeSpacing: 28, rankSpacing: 32 },
   },
@@ -37,7 +37,7 @@ export default withMermaid(defineConfig({
       "link",
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;600;700&family=Kalam:wght@400;700&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Assistant:wght@400;600;700&family=Kalam:wght@400;700&display=swap",
       },
     ],
   ],
@@ -72,6 +72,7 @@ export default withMermaid(defineConfig({
             { text: "Pages", link: "/guides/pages" },
             { text: "Flows", link: "/guides/flows" },
             { text: "Running", link: "/guides/running" },
+            { text: "How a run happens", link: "/guides/lifecycle" },
             { text: "Checks", link: "/guides/checks" },
             { text: "Project layout", link: "/guides/project" },
           ],

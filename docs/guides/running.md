@@ -65,6 +65,8 @@ A flow's `map({ video: "auth/{label}/{title}" })` says where its recording is sa
 
 ## What one step does
 
+([How a run happens](/guides/lifecycle) draws the whole life of a flow, from the command to the report.)
+
 Every Block goes through the same phases, in this order:
 
 | # | Phase | Asks |
@@ -111,6 +113,8 @@ waygraph scratch promote add-one --title "Add one item" --description "Adds an i
 `promote` writes `src/flows/<page>/add-one.flow.ts` and asks for what a flow has to say about itself. `waygraph check` names two flows that play the same steps.
 
 ## Before the first step
+
+The diagram of this, and of the cleanup after it, is in [How a run happens](/guides/lifecycle#one-flow-start-to-end).
 
 Waygraph loads your project, plans the flow, and checks every key a step requires is supplied (a missing one fails before the
 browser opens, naming it). The browser then opens, `given` preconditions play, a flow `as` an account signs in, and the steps run.

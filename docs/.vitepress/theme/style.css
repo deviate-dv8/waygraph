@@ -1,3 +1,54 @@
+/* The docs wear Waygraph Studio's colours: its tokens (blue, paper, ink, light and dark) are the one file studio/inertia/css/tokens.css. */
+@import "../../../studio/inertia/css/tokens.css";
+
+:root {
+  --vp-font-family-base: "Assistant", ui-sans-serif, system-ui, sans-serif;
+  --vp-font-family-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  --vp-c-brand-1: var(--wg-blue-600);
+  --vp-c-brand-2: var(--wg-blue-500);
+  --vp-c-brand-3: var(--wg-blue-500);
+  --vp-c-brand-soft: color-mix(in srgb, var(--wg-blue-500) 14%, transparent);
+
+  --vp-c-bg: var(--paper);
+  --vp-c-bg-alt: color-mix(in srgb, var(--ink) 3%, var(--paper));
+  --vp-c-bg-elv: var(--island);
+  --vp-c-bg-soft: color-mix(in srgb, var(--ink) 4%, var(--paper));
+  --vp-c-text-1: var(--ink);
+  --vp-c-text-2: var(--ink-soft);
+  --vp-c-text-3: color-mix(in srgb, var(--ink-soft) 70%, var(--paper));
+  --vp-c-divider: var(--island-line);
+  --vp-c-border: color-mix(in srgb, var(--ink) 22%, transparent);
+  --vp-c-gutter: var(--island-line);
+
+  --vp-button-brand-bg: var(--wg-blue-500);
+  --vp-button-brand-hover-bg: var(--wg-blue-600);
+  --vp-button-brand-active-bg: var(--wg-blue-700);
+  --vp-home-hero-name-color: var(--wg-blue-500);
+  --vp-home-hero-name-background: none;
+  --vp-code-block-bg: color-mix(in srgb, var(--ink) 4%, var(--paper));
+  --vp-code-line-highlight-color: color-mix(in srgb, var(--wg-blue-500) 12%, transparent);
+  --vp-custom-block-tip-bg: color-mix(in srgb, var(--wg-blue-500) 8%, transparent);
+  --vp-custom-block-tip-border: color-mix(in srgb, var(--wg-blue-500) 35%, transparent);
+  --vp-custom-block-tip-text: var(--vp-c-text-1);
+  --vp-custom-block-tip-code-bg: color-mix(in srgb, var(--wg-blue-500) 12%, transparent);
+}
+.dark {
+  --vp-c-brand-1: var(--wg-blue-400);
+  --vp-c-brand-2: var(--wg-blue-500);
+  --vp-c-brand-3: var(--wg-blue-500);
+  --vp-c-brand-soft: color-mix(in srgb, var(--wg-blue-500) 22%, transparent);
+  --vp-home-hero-name-color: var(--wg-blue-400);
+  --vp-c-bg-alt: color-mix(in srgb, var(--ink) 5%, var(--paper));
+  --vp-c-bg-soft: color-mix(in srgb, var(--ink) 6%, var(--paper));
+  --vp-c-border: color-mix(in srgb, var(--ink) 28%, transparent);
+}
+
+/* Page titles are drawn in the canvas's hand, as Studio's are; the paper under the home page is dotted like its canvas. */
+.vp-doc h1, .VPHero .name, .VPHero .text { font-family: "Kalam", cursive; font-weight: 700; }
+.VPHome { background-image: radial-gradient(var(--dot) 1px, transparent 1px); background-size: 22px 22px; }
+.VPFeature, .vp-doc .custom-block, .vp-doc div[class*="language-"] { border-radius: 12px; }
+
 /* Diagrams: centred, with room to breathe; wide ones scroll instead of shrinking to unreadable. */
 .vp-doc .mermaid { display: flex; justify-content: center; margin: 24px 0; overflow-x: auto; }
 .vp-doc .mermaid svg { max-width: 100%; height: auto; }
