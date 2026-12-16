@@ -1,5 +1,4 @@
-// map(): builds a Flow one step at a time - gotoPage / method / flow / branch - each checked for its Block kind; a step's
-// expectations ride on it (`expect: [...]`).
+// map(): builds a Flow one step at a time (gotoPage / method / flow / branch), each checked for its Block kind.
 import type { SomeBlock, SomeDefinedBlock } from "../block/some-block.js";
 import { fastForwardSteps } from "../block/compose.js";
 import type { MethodBlock } from "../block/kinds/method.js";
@@ -40,8 +39,9 @@ import { callSite, writtenAt, type CallSite } from "./call-site.js";
 /** The call site of the chain step being appended, when `.on()` knows it better than the stack does. */
 let nextSite: CallSite | undefined;
 import { checkPanes, inPane, installPanes, type Pane } from "./panes.js";
+import { togetherStep } from "./map-together.js";
+import type { PaneAt, TogetherAt, WhenOpt } from "./map-pane-types.js";
 import { paneOf } from "../run/pane-page.js";
-
 
 /**
  * The one capability MapBuilder needs from Engine: turn the finished steps into a Flow with the engine's config. A
@@ -63,13 +63,6 @@ interface BuilderState {
   /** The pane the next steps act in (`.in()`), in a flow with panes. */
   readonly pane?: string | undefined;
 }
-
-/** Where each pane of a flow is, by name: what `.in()` checks the steps after it against. */
-export type PaneAt = { readonly [pane: string]: Checkpoint<string> };
-
-/** `when` only on a step that stays on its Checkpoint: a skipped step ends where it started. */
-export type WhenOpt<Out, NextOut> = [NextOut] extends [Out] ? { when?: (mem: MemPage) => boolean } : { when?: never };
-
 
 /**
  * The flow builder behind `engine.map()` - see `map()`'s own doc
@@ -135,10 +128,35 @@ export class MapBuilder<
    */
   in<K extends Names>(given: Pane<K>): MapBuilder<K extends keyof P ? P[K] : Start, Names, Omit<P, A> & Record<A, Out>, K> {
     const panes = this.at.settings.panes, pane = given.name;
-    if (!panes?.[pane]) {
-      throw new WaygraphError("WG_PANES", `.in(${pane}): ${panes ? `this flow's panes are ${Object.keys(panes).join(", ")}` : "this flow has no panes: declare them with map({ panes: [...] })"}`);
-    }
+    if (!panes?.[pane]) throw new WaygraphError("WG_PANES", `.in(${pane}): ${panes ? `this flow's panes are ${Object.keys(panes).join(", ")}` : "this flow has no panes: declare them with map({ panes: [...] })"}`);
     return new MapBuilder({ ...this.at, pane });
+  }
+
+  /**
+   * Steps of different panes at the same time, to test two people acting at once (a race). Each branch names its pane with
+   * `.in()` and plays its steps in order; the flow goes on when all have ended. A branch that fails doesn't stop the others:
+   * every one finishes, and the step names each that failed. The flow names a pane again (`.in()`) after it.
+   * @example .together(
+   *   (m) => m.in(Planner_).method(Registry.do.cancel),
+   *   (m) => m.in(Admin_).method(Requests.do.approve),
+   * ).in(Planner_).gotoPage(Registry)
+   */
+  together<const B extends readonly ((m: MapBuilder<Out, Names, Omit<P, A> & Record<A, Out>, never>) => unknown)[]>(
+    ...branches: B
+  ): MapBuilder<Start, Names, TogetherAt<Omit<P, A> & Record<A, Out>, B>, never> {
+    if (!this.at.settings.panes) throw new WaygraphError("WG_PANES", ".together(): this flow has no panes: declare them with map({ panes: [...] })");
+    const base = this.closeFf();
+    const chains = branches.map((branch) => {
+      const done = branch(new MapBuilder<Out, Names, Omit<P, A> & Record<A, Out>, never>({ ...base.at, chain: [], ff: null }));
+      return (done as unknown as MapBuilder<Checkpoint<string>, Names, PaneAt, string>).at.chain;
+    });
+    if (chains.some((chain) => chain.length === 0) || chains.length < 2) {
+      throw new WaygraphError("WG_PANES", ".together() takes two or more branches, each with a step in its pane (m.in(pane).method(...))");
+    }
+    const step = writtenAt(togetherStep(chains), nextSite ?? callSite());
+    nextSite = undefined;
+    // The step belongs to no pane: what the branches did is in their own, and the flow names a pane again.
+    return new MapBuilder<Start, Names, TogetherAt<Omit<P, A> & Record<A, Out>, B>, never>({ ...base.at, chain: [...base.at.chain, step], pane: undefined });
   }
 
   /**
@@ -185,12 +203,8 @@ export class MapBuilder<
   }
 
   /**
-   * `ff`: inline fast-forward, no `.ffStart()/.ffEnd()` bracket needed - `.method(X, { ff: true })`
-   * marks just that step; consecutive `{ ff: true }` steps merge into ONE fast-forward block (same
-   * runtime result as the explicit bracket form), same as if they'd been wrapped in
-   * `.ffStart()/.ffEnd()`. A step WITHOUT the flag closes an auto-opened window first, so a plain
-   * step is never silently swept into one; an EXPLICIT `.ffStart()` window still behaves as before
-   * (stays open until its own `.ffEnd()`, regardless of whether a step passed `{ ff: true }`).
+   * `{ ff: true }` marks one step as fast-forward without a `.ffStart()/.ffEnd()` bracket; consecutive ones merge into one block.
+   * A step without the flag closes an auto-opened window first; an explicit `.ffStart()` window stays open until its `.ffEnd()`.
    * A key an earlier `.set()` gave is no longer one this step requires from the run.
    */
   private appendStep<NextOut extends Checkpoint<string>>(given: SomeBlock, ff?: boolean): MapBuilder<NextOut, Names, P, A> {

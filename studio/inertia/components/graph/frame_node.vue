@@ -3,7 +3,7 @@
 const props = defineProps<{
   data: {
     label: string
-    kind: 'fast-forward' | 'group'
+    kind: 'fast-forward' | 'together' | 'group'
     count: number
     width: number
     height: number
@@ -33,7 +33,13 @@ const props = defineProps<{
       title="Fold or unfold"
     >
       <UIcon
-        :name="props.data.kind === 'fast-forward' ? 'i-lucide-fast-forward' : 'i-lucide-layers'"
+        :name="
+          props.data.kind === 'fast-forward'
+            ? 'i-lucide-fast-forward'
+            : props.data.kind === 'together'
+              ? 'i-lucide-split'
+              : 'i-lucide-layers'
+        "
         class="size-4 shrink-0"
       />
       <span class="font-hand text-base">{{ props.data.label }}</span>

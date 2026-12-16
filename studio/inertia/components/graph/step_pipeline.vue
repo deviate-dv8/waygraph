@@ -24,7 +24,7 @@ export interface PipelineStep {
   /** The named part of the flow (`steps("name", …)`) it belongs to, and which play of it: its steps are drawn as one group. */
   group?: { name: string; id: number } | null
   /** A flow's step that holds other steps by name (its own steps aren't played yet): drawn the same. */
-  inner?: { kind: 'fast-forward' | 'group'; steps: string[] } | null
+  inner?: { kind: 'fast-forward' | 'together' | 'group'; steps: string[] } | null
   /** A step a flow's group holds, shown by name only: not numbered, not selectable. */
   virtual?: boolean
 }
@@ -55,7 +55,7 @@ const rowHeight = computed(
 /** The panes, in the order they first act: a lane each. None for a flow on one page. */
 const lanes = computed(() => [...new Set(props.steps.flatMap((s) => (s.pane ? [s.pane] : [])))])
 /** What a step that holds others is: a fast-forward (the engine's `ff-N`), or a group written by name. */
-const groupKindOf = (s: PipelineStep): 'fast-forward' | 'group' =>
+const groupKindOf = (s: PipelineStep): 'fast-forward' | 'together' | 'group' =>
   s.inner?.kind ?? (/^ff-\d+$/.test(s.name) ? 'fast-forward' : 'group')
 const childrenOf = computed(() => {
   const map = new Map<number, number[]>()
@@ -72,7 +72,7 @@ const leavesOf = (i: number): number[] =>
 /** Steps drawn together: what a fast-forward holds (played, or only named), or the steps of one play of a named part. */
 interface Unit {
   key: string
-  kind: 'fast-forward' | 'group'
+  kind: 'fast-forward' | 'together' | 'group'
   label: string
   /** The steps by index (they are played). */
   members: number[]
@@ -90,7 +90,12 @@ const units = computed(() => {
       out.set(i, {
         key: `ff:${i}`,
         kind: groupKindOf(s),
-        label: groupKindOf(s) === 'fast-forward' ? 'fast-forward' : s.name,
+        label:
+          groupKindOf(s) === 'group'
+            ? s.name
+            : groupKindOf(s) === 'together'
+              ? 'together'
+              : 'fast-forward',
         members,
         names: s.inner?.steps ?? [],
         head: i,

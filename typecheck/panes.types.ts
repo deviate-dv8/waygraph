@@ -42,3 +42,23 @@ map({ panes })
   // @ts-expect-error - the flow is in the planner's pane
   .close(Planner);
 map({ panes }).in(Planner).gotoPage(NavRegistry).close(Admin).method(RequestRepair);
+
+// together: each branch is checked against where its pane is; after it, each pane is where its branch ended.
+map({ panes })
+  .in(Planner).gotoPage(NavRegistry)
+  .in(Admin).gotoPage(NavRequests)
+  .together(
+    (m) => m.in(Planner).method(RequestRepair),
+    (m) => m.in(Admin).method(Approve),
+  )
+  .in(Planner).method(RequestRepair)
+  .in(Admin).method(Approve);
+
+map({ panes })
+  .in(Planner).gotoPage(NavRegistry)
+  .in(Admin).gotoPage(NavRequests)
+  .together(
+    // @ts-expect-error - the planner is on Registry: Approve starts on Requests
+    (m) => m.in(Planner).method(Approve),
+    (m) => m.in(Admin).method(Approve),
+  );

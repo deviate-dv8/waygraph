@@ -12,6 +12,7 @@ import { pageUrls, urlOf } from "./urls.js";
 import { describeExpectations } from "../engine/run/expect.js";
 import type { SomeBlock } from "../engine/block/some-block.js";
 import { groupOf } from "../engine/block/group.js";
+import { togetherOf } from "../engine/flow/map-together.js";
 import type { Trait } from "../engine/trait/trait.js";
 import { walkDir } from "./scan.js";
 import { forgetSources, selectorEntries, selectorFilesUnder, selectorsUsed, spanOf, type SelectorEntry, type SourceSpan } from "./selectors.js";
@@ -134,7 +135,7 @@ export interface ManifestFlow {
   /** The pane each entry of `steps` plays in, in a flow with panes. */
   stepPanes?: (string | null)[];
   /** For each entry of `steps` that holds other steps (a fast-forward), what it holds; null for any other. Missing when none does. */
-  stepInner?: ({ kind: "fast-forward"; steps: string[] } | null)[];
+  stepInner?: ({ kind: "fast-forward" | "together"; steps: string[]; branches?: string[][] } | null)[];
   /** For each entry of `steps` that belongs to a named part (`steps("name", …)`), the part and which play of it; null for any other. Missing when none does. */
   stepGroups?: ({ name: string; id: number } | null)[];
 }
@@ -440,6 +441,8 @@ function leftOutField(set: RegressionSet | undefined, own: readonly string[]): {
 function innerOf(steps: readonly { block: SomeBlock }[]): Pick<ManifestFlow, "stepInner"> {
   const inner = steps.map((s) => {
     const b = s.block as { fastForward?: boolean; steps?: () => readonly { name: string }[] };
+    const branches = togetherOf(s.block);
+    if (branches) return { kind: "together" as const, steps: branches.flat(), branches };
     return b.fastForward === true && typeof b.steps === "function" ? { kind: "fast-forward" as const, steps: b.steps().map((i) => i.name) } : null;
   });
   return inner.some(Boolean) ? { stepInner: inner } : {};

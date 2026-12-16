@@ -52,7 +52,7 @@ export { branchRoutes, collectBranchFlows, runBranchRegression } from "./engine/
 export type { BranchEntry, BranchRunResult, RunBranchRegressionOptions } from "./engine/flow/branch-regression.js";
 export type { ApiBlockOptions, ApiCallResult } from "./engine/block/kinds/api.js";
 export type { MapStepOpts } from "./engine/flow/map-steps.js";
-export type { WhenOpt } from "./engine/flow/map-builder.js";
+export type { WhenOpt } from "./engine/flow/map-pane-types.js";
 export type { MapFlowOpts } from "./engine/flow/map-options.js";
 export type { Steps } from "./engine/flow/map-part.js";
 export { resolveHighlightSlots, runStubPhase, hasAuthoredStubAfter, hasAuthoredStubOnError } from "./demo/narration/narration.js";

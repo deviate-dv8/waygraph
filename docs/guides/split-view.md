@@ -116,6 +116,42 @@ Any pane closes, the first one too, in a run, a test or a demo alike.
 The stage shows each pane live from its screencast, as Playwright's own UI shows a test: smooth enough to follow, a
 little stepped next to a pane's own video (`--video-panes`).
 
+## At the same time: `.together`
+
+Steps in different panes normally play one after another, in the order written. To test what happens when two people act at the same moment (a race, a double submit, a conflicting edit), put their steps in `.together`:
+
+```ts
+export const cancelRaceFlow = engine
+  .map({ panes: [PlannerPane, AdminPane] })
+  .in(PlannerPane)
+  .gotoPage(Registry)
+  .in(AdminPane)
+  .gotoPage(Requests)
+  .together(
+    (m) => m.in(PlannerPane).method(Registry.do.cancel),
+    (m) => m.in(AdminPane).method(Requests.do.approve),
+  )
+  .in(PlannerPane)
+  .gotoPage(Registry, { expect: [Machine.status.is("Cancelled")] });
+```
+
+```mermaid
+flowchart LR
+  before["planner and admin are on their pages"] --> t
+  subgraph t["together"]
+    direction TB
+    a["planner: cancel"]
+    b["admin: approve"]
+  end
+  t --> after["both done: planner reads the status"]
+```
+
+- Each branch names its pane with `.in()` and plays its own steps in order (as many as you write). The branches start together; the flow goes on when **all** have ended.
+- **A failing branch doesn't stop the others.** Every branch plays to its end, and the step fails naming each one that failed (`together: 1 of 2 failed`, then `in planner: …`). A race test needs to see both outcomes.
+- Each branch is type-checked against where its pane is, and after `.together` each pane is where its branch ended. The step belongs to no pane, so name one again with `.in()` after it.
+- Each step in the run log has its pane and its own start and end, so the overlap is visible. Studio draws the group as a frame labelled **together**.
+- Every step still runs its checks (`verify`, `expect`, `read`) as in any flow. In a demo, the group is one step in the step panel: both panes act on the stage at once.
+
 ## Compare two runs
 
 `--compare` plays one flow twice, side by side, step by step together, and says where the two sides differ:

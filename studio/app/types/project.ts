@@ -153,7 +153,11 @@ export type ManifestFlow = {
   /** The pane each step plays in. */
   stepPanes?: (string | null)[]
   /** For each entry of `steps` that holds other steps (a fast-forward), what it holds; null for any other. Missing when none does. */
-  stepInner?: ({ kind: 'fast-forward'; steps: string[] } | null)[]
+  stepInner?: ({
+    kind: 'fast-forward' | 'together'
+    steps: string[]
+    branches?: string[][]
+  } | null)[]
   /** For each entry of `steps` that belongs to a named part (`steps('name', …)`), the part and which play of it; null for any other. */
   stepGroups?: ({ name: string; id: number } | null)[]
 }

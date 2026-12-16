@@ -91,11 +91,12 @@ function emit(event: RunEvent): void {
 interface OpenRun {
   runId: string;
   startedAt: number;
-  index: number;
+  /** The step counter and the step started last (still the one a late call belongs to once it has ended): shared by the branches of a `together`. */
+  counter: { index: number; latest: number };
   /** Steps started and not yet ended, innermost last: a fast-forward step holds the inner steps it plays. */
   open: OpenStep[];
-  /** The step started last, still the one a late call belongs to once it has ended. */
-  latest: number;
+  /** How many of `open` belong to what holds this branch (a `together` step): a branch ends and fails only what it started. */
+  floor: number;
 }
 
 interface OpenStep {
@@ -128,7 +129,7 @@ const nodeOf = (): { node?: string; test?: string; worker?: number } => {
 export async function inRun<T>(label: string | undefined, body: () => Promise<T>, resultOf?: (value: T) => string | undefined): Promise<T> {
   if (scope.getStore()) return body();
   const at = Date.now();
-  const run: OpenRun = { runId: `${new Date(at).toISOString().replace(/[:.]/g, "-")}-${crypto.randomUUID().slice(0, 8)}`, startedAt: at, index: 0, open: [], latest: 0 };
+  const run: OpenRun = { runId: `${new Date(at).toISOString().replace(/[:.]/g, "-")}-${crypto.randomUUID().slice(0, 8)}`, startedAt: at, counter: { index: 0, latest: 0 }, open: [], floor: 0 };
   emit({ type: "run:start", runId: run.runId, at, ...(label ? { label } : {}), ...nodeOf() });
   const end = (outcome: { result?: string | undefined; error?: unknown }): void => {
     const done = Date.now();
@@ -163,9 +164,9 @@ export function stepStarted(block: string, kind: BlockKind, from: string, role?:
   if (!open) return;
   const at = Date.now();
   const parent = open.open.at(-1)?.index;
-  const step = { index: open.index++, block, kind, startedAt: at, ...(pane ? { pane } : {}) };
+  const step = { index: open.counter.index++, block, kind, startedAt: at, ...(pane ? { pane } : {}) };
   open.open.push(step);
-  open.latest = step.index;
+  open.counter.latest = step.index;
   emit({ type: "step:start", runId: open.runId, at, index: step.index, block, kind, from, ...(parent !== undefined ? { parent } : {}), ...(role === "cleanup" ? { cleanup: true as const } : {}), ...(role === "given" ? { given: true as const } : {}), ...(pane ? { pane } : {}), ...(group ? { group } : {}) });
 }
 
@@ -180,10 +181,10 @@ export function addressOf(page: Page): string | undefined {
  */
 export function stepEnded(block: string, to: string, url?: string): void {
   const open = scope.getStore();
-  if (!open?.open.length) return;
+  if (!open || open.open.length <= open.floor) return;
   // The innermost open step with this name; the last one when none has it.
   const named = open.open.map((s) => s.block).lastIndexOf(block);
-  const found = named === -1 ? open.open.length - 1 : named;
+  const found = Math.max(open.floor, named === -1 ? open.open.length - 1 : named);
   const at = Date.now();
   for (const step of open.open.splice(found).reverse()) {
     emit({ type: "step:end", runId: open.runId, at, index: step.index, block: step.block, kind: step.kind, to, ms: at - step.startedAt, ...(url ? { url } : {}) });
@@ -201,12 +202,12 @@ export function stepRead(checkpoint: string, read: StepRead): void {
 /** The step that started last failed, and every step still open around it (a fast-forward step with its inner step). */
 export function stepFailed(error: unknown): void {
   const open = scope.getStore();
-  if (!open?.open.length) return;
+  if (!open || open.open.length <= open.floor) return;
   const at = Date.now();
   // A failed check also says, as data, what it wanted, what the page showed and where (TraitFailure).
   const check = (error as { check?: TraitCheckReport } | null)?.check;
   const message = stepMessageOf(error);
-  for (const { index, block, kind, startedAt } of open.open.splice(0).reverse()) {
+  for (const { index, block, kind, startedAt } of open.open.splice(open.floor).reverse()) {
     emit({ type: "step:error", runId: open.runId, at, index, block, kind, error: message, ms: at - startedAt, ...(check ? { check } : {}) });
   }
 }
@@ -250,18 +251,29 @@ export function recordArtifact(
  */
 export function runHandle(): { runId: string; step: () => number } | undefined {
   const run = scope.getStore();
-  return run ? { runId: run.runId, step: () => run.latest } : undefined;
+  return run ? { runId: run.runId, step: () => run.counter.latest } : undefined;
 }
 
 /** The current step set a state. */
 export function recordState(key: string, value: boolean | string): void {
   const run = scope.getStore();
-  if (run) emit({ type: "step:state", runId: run.runId, at: Date.now(), index: run.open.at(-1)?.index ?? run.latest, key, value });
+  if (run) emit({ type: "step:state", runId: run.runId, at: Date.now(), index: run.open.at(-1)?.index ?? run.counter.latest, key, value });
 }
 
 /** A call of step `index` in run `runId`. */
 export function recordCall(runId: string, index: number, call: CallSummary): void {
   emit({ type: "step:call", runId, at: Date.now(), index, ...call });
+}
+
+/**
+ * Plays `body` as one branch of a `together` step: it keeps its own stack of open steps (on top of the ones that hold it),
+ * so steps that start and end at the same time in two branches never end each other's, and a branch that fails fails only
+ * the steps it started. The step counter is the run's: indexes stay unique.
+ */
+export function inBranch<T>(body: () => Promise<T>): Promise<T> {
+  const run = scope.getStore();
+  if (!run) return body();
+  return scope.run({ ...run, open: [...run.open], floor: run.open.length }, body);
 }
 
 /** The run and the step open right now (the innermost one), if any. */
