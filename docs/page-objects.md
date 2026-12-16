@@ -51,7 +51,8 @@ where the step lands (a Checkpoint) and the check that it got there (verify). St
 
 ```ts
 import { defineMethodBlock, Trait } from "waygraph";
-import { LoginPage } from "../pages/login.page.js";       // the page object, unchanged
+// the page object, unchanged
+import { LoginPage } from "../pages/login.page.js";
 
 export const SignInBlock = defineMethodBlock({
   name: "sign-in",

@@ -6,14 +6,23 @@
 git clone git@github.com:deviate-dv8/waygraph.git
 cd waygraph
 npm install
-npm run build && npm run examples:link   # the specs scan examples/; this links the build in as their `waygraph`
+# the specs scan examples/; this links the build in as their `waygraph`
+npm run build && npm run examples:link
 npm run typecheck   # waygraph typecheck . (tsc --noEmit + practice warnings)
 npm run test        # node --test tests/unit + playwright test
 npm run test:ui     # playwright test --ui
-npm run test:offscreen   # Linux: the Playwright suite on a hidden display (xvfb-run), headed tests included; needs xvfb
-npm run build       # tsc -p tsconfig.build.json, emits dist/ (+ the overlay's stylesheet, scripts/build-ui-css.mjs)
-npm run storybook   # every overlay piece in light and dark, painted by the real builders (stories/), on :6006
-npm run icons       # regenerate src/demo/overlay/ui/icons.ts after adding a Phosphor icon to scripts/gen-icons.mjs
+# Linux: the Playwright suite on a hidden display (xvfb-run),
+# headed tests included; needs xvfb
+npm run test:offscreen
+# tsc -p tsconfig.build.json, emits dist/
+# (+ the overlay's stylesheet, scripts/build-ui-css.mjs)
+npm run build
+# every overlay piece in light and dark, painted by the real builders
+# (stories/), on :6006
+npm run storybook
+# regenerate src/demo/overlay/ui/icons.ts after adding a Phosphor icon
+# to scripts/gen-icons.mjs
+npm run icons
 ```
 
 ### The overlay's look
@@ -33,7 +42,8 @@ unless one of these passes:
 ```bash
 # Playwright helper (exported from waygraph)
 import { assertWgOverlayReady } from "waygraph";
-await assertWgOverlayReady(page); // throws on blank / opacity-0 / missing stamp
+// throws on blank / opacity-0 / missing stamp
+await assertWgOverlayReady(page);
 
 # Live demo prove (exit 0 = painted, exit 2 = blank)
 WAYGRAPH_PROVE_EXIT=1 WAYGRAPH_PROVE_SHOT=/tmp/wg.png \
@@ -47,27 +57,37 @@ touching the stepper/overlay chrome itself: `src/ARCHITECTURE.md` ("By conventio
 ## Layout
 
 ```
-package.json              the "waygraph" npm package itself
-src/                      layers and import rules: src/ARCHITECTURE.md
-  engine/                 the engine - start at engine.ts: checkpoint/, block/ (+ kinds/), flow/ (map()), run/ (runGraph), mem/, trait/
-  runner/                 `waygraph run/demo` - start at runner.ts: plan/ -> session -> play-steps.ts with a mode (modes/: run, demo, report, branches)
-  demo/                   stepper/ (the UI around each demo step), overlay/ (rings, banner, todos, device; ui/ = shadow root + CSS), narration/
-  live/                   live browser sessions: auto, pilot, traverse
-  manifest/               the one project scanner + `waygraph manifest` + map packages
-  analysis/               graph, map check, practices check, validate / check, coverage gap
-  runtime/                config, env, browser launch, extensions, webServer, video dir, playwright config, run log
-  cli/                    cli.ts (the dispatcher) + commands/ (one file per subcommand)
-  index.ts                public API
-examples/saucedemo/         live Sauce Demo (Page + methods/ + Sel)
-templates/quickstart/       try demo / init template (mirrors sauce)
-templates/scaffold/         offline waygraph init scaffold template
-templates/agents/           waygraph agent-dive coding-agent definitions
-docs/                       this site (VitePress); npm run docs:dev / docs:build / docs:preview
-openspec/                   spec-driven planning: specs/ (current), changes/ (in-flight),
-                            changes/archive/ (shipped)
-tests/                      runtime unit + integration tests (@playwright/test)
-tsconfig.json                base config
-tsconfig.build.json          emits to dist/
+package.json           the "waygraph" npm package itself
+src/                   layers and import rules: src/ARCHITECTURE.md
+  engine/              start at engine.ts: checkpoint/, block/ (+ kinds/),
+                       flow/ (map()), run/ (runGraph), mem/, trait/
+  runner/              `waygraph run/demo`: start at runner.ts, plan/ ->
+                       session -> play-steps.ts with a mode (modes/: run,
+                       demo, report, branches)
+  demo/                stepper/ (the UI around each demo step), overlay/
+                       (rings, banner, todos, device; ui/ = shadow root + CSS),
+                       narration/
+  live/                live browser sessions: auto, pilot, traverse
+  manifest/            the one project scanner, `waygraph manifest`, map
+                       packages
+  analysis/            graph, map check, practices check, validate / check,
+                       coverage gaps
+  runtime/             config, env, browser launch, extensions, webServer,
+                       video dir, playwright config, run log
+  cli/                 program.ts (the command list), cli.ts + commands/
+                       (one file per subcommand)
+  index.ts             public API
+examples/saucedemo/    live Sauce Demo (Page + methods/ + Sel)
+templates/quickstart/  try demo / init template (mirrors saucedemo)
+templates/scaffold/    offline waygraph init scaffold template
+templates/agents/      waygraph agent-dive coding-agent definitions
+docs/                  this site (VitePress); npm run docs:dev / docs:build /
+                       docs:preview
+openspec/              spec-driven planning: specs/ (current), changes/
+                       (in-flight), changes/archive/ (shipped)
+tests/                 runtime unit + integration tests (@playwright/test)
+tsconfig.json          base config
+tsconfig.build.json    emits to dist/
 ```
 
 In-package Sauce Demo: [`examples/saucedemo`](https://github.com/deviate-dv8/waygraph/tree/main/examples/saucedemo). Other consumer
@@ -97,7 +117,8 @@ A version is bumped in `package.json` (patch bumps) at the start of its changes.
 
 ```bash
 git push origin main
-npm run release      # build, npm publish, tag the commit vX.Y.Z, create its GitHub Release
+# build, npm publish, tag the commit vX.Y.Z, create its GitHub Release
+npm run release
 ```
 
 The release's notes are the commits since the previous version's tag; every version since 0.0.1 is tagged on the

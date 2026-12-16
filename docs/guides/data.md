@@ -22,8 +22,9 @@ graph LR
 ```ts
 // src/states/checkout.mem-keys.ts
 export const SaucedemoKeys = keys("saucedemo")<{
-  credentials: { username: string; password: string };   // who signs in
-  selectedItem: { id: string; name: string };            // the row add-to-cart acts on
+  credentials: { username: string; password: string }; // who signs in
+  // the row add-to-cart acts on
+  selectedItem: { id: string; name: string };
 }>();
 ```
 
@@ -58,8 +59,13 @@ earlier step writes isn't in `requires`.
 A stub is a fake value that lives on the key:
 
 ```ts
-export const SaucedemoKeys = keys("saucedemo")<{ credentials: { username: string; password: string } }>({
-  credentials: () => ({ username: "standard_user", password: "secret_sauce" }),
+export const SaucedemoKeys = keys("saucedemo")<{
+  credentials: { username: string; password: string };
+}>({
+  credentials: () => ({
+    username: "standard_user",
+    password: "secret_sauce",
+  }),
 });
 ```
 
@@ -70,7 +76,9 @@ or one command with `--mem-stub`. Waygraph loads every `*.mem-keys.ts` itself, s
 every run and every parallel worker, and the same for every stub within one run:
 
 ```ts
-keys("signup")<{ email: string }>({ email: ({ unique }) => `qa+${unique}@example.com` });
+keys("signup")<{ email: string }>({
+  email: ({ unique }) => `qa+${unique}@example.com`,
+});
 ```
 
 `waygraph check` warns when a Method that creates something (named `create-`, `signup-`, `register-`, or an API Block that POSTs) requires only keys whose stubs return the same value every time.
@@ -83,14 +91,17 @@ made from `unique`, which are made new (the app would refuse the same signup twi
 ## One flow, many cases
 
 ```ts
-export const addItemFlow = engine.map({ as: StandardUser, input: SaucedemoKeys.selectedItem, memStub: true })
+export const addItemFlow = engine
+  .map({ as: StandardUser, input: SaucedemoKeys.selectedItem, memStub: true })
   .gotoPage(Inventory)
   .method(Inventory.do.addToCart);
 ```
 
 ```sh
-waygraph run addItemFlow --input '{"id":"sauce-labs-onesie","name":"Sauce Labs Onesie"}'
-waygraph run addItemFlow --input @cases/items.json      # an array: once per item
+waygraph run addItemFlow \
+  --input '{"id":"sauce-labs-onesie","name":"Sauce Labs Onesie"}'
+# an array: once per item
+waygraph run addItemFlow --input @cases/items.json
 ```
 
 ## What earlier steps saw: `mem.trail`
@@ -100,7 +111,11 @@ declare:
 
 ```ts
 .method(Report.do.export, {
-  expect: [Report.check("lists what we made", ({ rows }, mem) => rows.includes(mem.trail.latest(Machines.read.lastCreated) ?? ""))],
+  expect: [
+    Report.check("lists what we made", ({ rows }, mem) =>
+      rows.includes(mem.trail.latest(Machines.read.lastCreated) ?? ""),
+    ),
+  ],
 })
 ```
 
@@ -113,9 +128,22 @@ A key is a **state** when it is declared with `state(initial)`: a boolean (signe
 `needs` states to be reachable; a Method or link `sets` them when it lands:
 
 ```ts
-signedIn: state(false)                                                   // in the keys
-definePageBlock({ checkpoint: "InventoryPage", needs: [SaucedemoKeys.signedIn], … })
-self.link({ to: "LoginPage", click: MenuSel.logout, sets: [[SaucedemoKeys.signedIn, false]] })
+// in the keys: false until something sets it
+signedIn: state(false),
+
+// on the page: it can only be opened while signedIn
+definePageBlock({
+  checkpoint: "InventoryPage",
+  needs: [SaucedemoKeys.signedIn],
+  …
+});
+
+// on the link that signs out: following it sets signedIn to false
+self.link({
+  to: "LoginPage",
+  click: MenuSel.logout,
+  sets: [[SaucedemoKeys.signedIn, false]],
+});
 ```
 
 A run applies `sets` after a step lands and checks the page it landed on: opening a page that needs `signedIn` while signed out fails

@@ -17,6 +17,18 @@ export const approveRequestFlow = engine
 
 The steps stay the scenario. How the data gets made is up to you: a factory, SQL, a seed script, a CLI, a request.
 
+::: warning Label them strictly
+A precondition is where the hard code lives: database access, factories, SQL, scripts, tokens. It is also the part of a test a reader most needs to see, because it says the flow depends on state outside the app's pages. So a Given Block is always marked as one, and never hidden among page code:
+
+- **One place:** `src/map/(main)/(given)/`, one file per fact, named `*.given.block.ts`. Never in a page's folder, never inside a Method or a flow.
+- **A name that says what it does:** `seed-tenant`, `create-pending-request`, `empty-the-registry`.
+- **A `description` in the scenario's words:** "A request is waiting for approval". It is what Studio and the demo show for the step.
+- **An `undo`** for everything it makes, so a run leaves the app as it found it.
+- **Listed on the flow, at the top:** `given: [...]` in `map({ … })`, so reading a flow tells you what it assumes before you reach its first step.
+
+Studio draws a precondition with its own icon and colour, and `waygraph manifest` lists each flow's `given`, so the dependence on seeded data is visible without reading code.
+:::
+
 ## Write one
 
 A precondition is a **Given Block**: code with no page and no browser step.
@@ -26,10 +38,13 @@ A precondition is a **Given Block**: code with no page and no browser step.
 export const SeedPendingRequest = defineGivenBlock({
   name: "seed-pending-request",
   description: "A request is waiting for approval",
-  sets: [RequestId],                                       // the mem keys run fills
-  run: async (mem) => mem.set(RequestId, (await factories.request({ status: "pending" })).id),
+  // the mem keys run fills
+  sets: [RequestId],
+  run: async (mem) =>
+    mem.set(RequestId, (await factories.request({ status: "pending" })).id),
   undo: async (mem) => db.request.delete(mem.get(RequestId)),
-  ready: async () => false,                                // optional: already there? skip run and undo
+  // optional: already there? skip run and undo
+  ready: async () => false,
 });
 ```
 
@@ -56,9 +71,12 @@ own `verify`. Use that when the seed really is an HTTP request.
 A list that several flows use is a named group:
 
 ```ts
-export const signedUpTenant = engine.given("signed-up-tenant", [SeedTenant, SeedProject]);
+export const signedUpTenant = engine.given("signed-up-tenant", [
+  SeedTenant,
+  SeedProject,
+]);
 
-engine.map({ as: Approver, given: [signedUpTenant, SeedPendingRequest] })
+engine.map({ as: Approver, given: [signedUpTenant, SeedPendingRequest] });
 ```
 
 Groups nest, and a precondition named twice plays once. The name appears in Studio; flows use the exported value, not the string.

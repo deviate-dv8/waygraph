@@ -10,7 +10,8 @@ touches, captions and a checklist. It is the same flow `run` and `test` play.
 ```sh
 waygraph demo checkoutFlow                  # press Next for each step
 waygraph demo checkoutFlow --auto-next      # advances by itself
-waygraph demo checkoutFlow --auto-play-video   # unattended, recorded, headless
+# unattended, recorded, headless
+waygraph demo checkoutFlow --auto-play-video
 ```
 
 ## What a step shows
@@ -33,8 +34,21 @@ Method's story differently:
 
 ```ts
 const SubmitLogin = Login.do.submit
-  .stubBefore((ctx) => ctx.ui.ring("submit", { selector: LoginSel.loginButton, label: "Sign in", tag: "GATE" }))
-  .stub((ctx) => ctx.ui.ring("badge", { selector: InventorySel.list, label: "Signed in", tag: "AC", duration: true }));
+  .stubBefore((ctx) =>
+    ctx.ui.ring("submit", {
+      selector: LoginSel.loginButton,
+      label: "Sign in",
+      tag: "GATE",
+    }),
+  )
+  .stub((ctx) =>
+    ctx.ui.ring("badge", {
+      selector: InventorySel.list,
+      label: "Signed in",
+      tag: "AC",
+      duration: true,
+    }),
+  );
 
 export const loginFlow = engine
   .map()
@@ -79,7 +93,16 @@ Paces are `"blitz"`, `"fast"`, `"normal"`, `"slow"`, or a number. `--ff-disabled
 Everything is on by default. An audience that only needs the app, the cursor and the captions can do without the rest:
 
 ```ts
-demo: { overlay: { banner: false, panel: false, checks: false, todos: false, calls: false } },   // each is on unless set false
+// each is on unless set false
+demo: {
+  overlay: {
+    banner: false,
+    panel: false,
+    checks: false,
+    todos: false,
+    calls: false,
+  },
+},
 ```
 
 A flow says its own over the config's with the same keys: `map({ overlay: { calls: false } })`. The cursor, the typing, the rings on what a
@@ -106,7 +129,8 @@ demo: { voice: { speaker: kokoroVoice(), steps: true } },
 ```
 
 ```sh
-waygraph install      # once per machine: the voice and its model (~350 MB, in waygraph's cache)
+# once per machine: the voice and its model (~350 MB, in waygraph's cache)
+waygraph install
 ```
 
 | Speaker | |

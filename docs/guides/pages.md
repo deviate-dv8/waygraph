@@ -12,10 +12,18 @@ export const HomePage = definePageBlock({
   verify: [Trait.visible(HomeSel.catalog)],
   read: (ctx) => ({
     cartCount: ctx.page.number(HomeSel.cartCount),
-    items: ctx.page.list(HomeSel.item, (row) => ({ name: row.text(".name"), inCart: row.visible("button.remove") })),
+    items: ctx.page.list(HomeSel.item, (row) => ({
+      name: row.text(".name"),
+      inCart: row.visible("button.remove"),
+    })),
   }),
   do: (self) => ({ addItem: addItem(self), clearCart: clearCart(self) }),
-  expects: (self) => ({ empty: self.check("the cart is empty", ({ cartCount }) => cartCount === 0) }),
+  expects: (self) => ({
+    empty: self.check(
+      "the cart is empty",
+      ({ cartCount }) => cartCount === 0,
+    ),
+  }),
 });
 ```
 
@@ -63,9 +71,17 @@ export const addItem = (self: PageHandle<"Home">) =>
     name: "add-item",
     requires: [DemoKeys.selectedItem],
     async act(page, _input, mem) {
-      await page.locator(HomeSel.addBtn(mem.get(DemoKeys.selectedItem).id)).click();
+      await page
+        .locator(HomeSel.addBtn(mem.get(DemoKeys.selectedItem).id))
+        .click();
     },
-    verify: (): Trait[] => [HomePage.check("the item in the cart", ({ items }, mem) => items.some((i) => i.inCart && i.name === mem.get(DemoKeys.selectedItem).name))],
+    verify: (): Trait[] => [
+      HomePage.check("the item in the cart", ({ items }, mem) =>
+        items.some(
+          (i) => i.inCart && i.name === mem.get(DemoKeys.selectedItem).name,
+        ),
+      ),
+    ],
   });
 ```
 
@@ -92,10 +108,13 @@ Selectors live in the page's `_sel.ts`, never in a flow:
 
 ```ts
 export const LoginSel = {
-  username: "#user-name",                                       // a plain string is always fine
-  loginButton: sel.role("button", { name: "Login" }),           // or a typed builder
+  // a plain string is always fine
+  username: "#user-name",
+  // or a typed builder
+  loginButton: sel.role("button", { name: "Login" }),
   errorBanner: sel.testId("error", { attribute: "data-test" }),
-  addBtn: (id: string) => `[data-test="add-to-cart-${id}"]`,    // or a function
+  // or a function
+  addBtn: (id: string) => `[data-test="add-to-cart-${id}"]`,
 };
 ```
 

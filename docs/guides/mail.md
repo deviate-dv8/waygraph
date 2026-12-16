@@ -35,15 +35,23 @@ export const extractEmailLink = (self: PageHandle<"MailpitMessageOpen">) =>
     requires: [MailpitKeys.expectedLinkPattern],
     async act(page, _in, mem) {
       const pattern = mem.get(MailpitKeys.expectedLinkPattern);
-      const link = page.frameLocator(MailpitSel.previewIframe).locator(`a[href*="${pattern}"]`).first();
+      const link = page
+        .frameLocator(MailpitSel.previewIframe)
+        .locator(`a[href*="${pattern}"]`)
+        .first();
       const href = await link.getAttribute("href");
-      if (!href) throw new Error(`no link matching "${pattern}" in the message`);
+      if (!href) {
+        throw new Error(`no link matching "${pattern}" in the message`);
+      }
       mem.set(MailpitKeys.emailLink, { url: href });
     },
   });
 
 // the home page
-url: (mem) => (mem.has(MailpitKeys.emailLink) ? mem.get(MailpitKeys.emailLink).url : HOME_URL),
+url: (mem) =>
+  mem.has(MailpitKeys.emailLink)
+    ? mem.get(MailpitKeys.emailLink).url
+    : HOME_URL,
 ```
 
 ## One set of Blocks, every email
@@ -53,11 +61,17 @@ The Blocks don't know which email they're reading; mem tells them. Signup and pa
 ```ts
 mem.set(MailpitKeys.expectedRecipient, { email: "new-user@example.com" });
 mem.set(MailpitKeys.expectedLinkPattern, "verified=1");
-mem.set(MailpitKeys.expectedEmailContent, "Please confirm your email address");
+mem.set(
+  MailpitKeys.expectedEmailContent,
+  "Please confirm your email address",
+);
 await emailVerificationFlow.run(context, mem);
 
 mem.set(MailpitKeys.expectedRecipient, { email: "reset-user@example.com" });
-mem.set(MailpitKeys.expectedEmailContent, "We received a request to reset your password");
+mem.set(
+  MailpitKeys.expectedEmailContent,
+  "We received a request to reset your password",
+);
 await emailVerificationFlow.run(context, mem);
 ```
 
@@ -68,8 +82,12 @@ So name a Block for what it does (`extract-email-link`), not for one email (`ext
 Workers sharing an inbox must not open the same message. `open-message` claims each one first:
 
 ```ts
-for (const row of await page.locator(MailpitSel.messageRow, { hasText: email }).all()) {
-  if (!(await claimOnce(`mailpit:${await row.getAttribute("href")}`))) continue;   // another worker has it
+for (const row of await page
+  .locator(MailpitSel.messageRow, { hasText: email })
+  .all()) {
+  // another worker has it
+  if (!(await claimOnce(`mailpit:${await row.getAttribute("href")}`)))
+    continue;
   await row.click();
   return;
 }

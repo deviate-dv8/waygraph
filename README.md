@@ -6,12 +6,15 @@ follow. The same Blocks also record demo videos, navigate deterministically and 
 [What Waygraph is](https://deviate-dv8.github.io/waygraph/what-is-waygraph).
 
 ```typescript
-// One Block = one action.  It says: start on LoginPage, end on InventoryPage, and prove it.
+// One Block = one action. It says: start on LoginPage,
+// end on InventoryPage, and prove it.
 export const SubmitLoginBlock = defineMethodBlock({
   name: "submit-login",
   from: LoginPage,
   to: InventoryPage,
-  async act(page) { await page.locator(LoginSel.button).click(); },
+  async act(page) {
+    await page.locator(LoginSel.button).click();
+  },
   verify: [Trait.url({ pathname: "/inventory.html" })],
 });
 
@@ -27,7 +30,9 @@ export const loginFlow = engine
 ## Try it in 60 seconds
 
 ```bash
-npx waygraph try demo      # watch a full Sauce Demo checkout, step by step (nothing written to your folder)
+# watch a full Sauce Demo checkout, step by step
+# (nothing written to your folder)
+npx waygraph try demo
 ```
 
 ## Start a project
@@ -35,7 +40,8 @@ npx waygraph try demo      # watch a full Sauce Demo checkout, step by step (not
 ```bash
 npx waygraph init my-app
 cd my-app
-npm install && npx waygraph install   # what the config requires: the browser, and anything else it names
+# what the config requires: the browser, and anything else it names
+npm install && npx waygraph install
 npm test                   # green immediately, fully offline
 npm run test:ui            # same tests in Playwright's interactive UI
 npm run auto               # explore the app by picking Blocks in a browser
@@ -50,10 +56,12 @@ The full example (`examples/saucedemo`) is a real project against saucedemo.com.
 ```bash
 git clone https://github.com/deviate-dv8/waygraph.git
 cd waygraph
-npm install && npm run build         # the example uses this checkout of waygraph
+# the example uses this checkout of waygraph
+npm install && npm run build
 cd examples/saucedemo && npm install && npx waygraph install
 npm test                             # 15 tests against the live site
-npm run demo                         # watch the checkout flow with the step overlay
+# watch the checkout flow with the step overlay
+npm run demo
 npm run auto                         # explore it by hand
 ```
 
@@ -117,7 +125,8 @@ names) still works and is fine for small projects, but the Map is where the tool
 ```bash
 git clone https://github.com/deviate-dv8/waygraph.git && cd waygraph
 npm install && npm ci --prefix studio && npm run build
-npm run studio                           # Waygraph Studio on the Sauce Demo example, from this checkout
+# Waygraph Studio on the Sauce Demo example, from this checkout
+npm run studio
 npm run typecheck && npm test        # unit + Playwright suites
 ```
 

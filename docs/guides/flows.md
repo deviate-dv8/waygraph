@@ -58,9 +58,14 @@ own `verify` and report every one that failed. [Checks](/guides/checks) says how
 ```ts
 .method(Detail.do.confirmArchive, {
   expect: [
-    ExpectArchivedToastBlock,                                         // named, reusable
-    Machine.status.is("Archived"),                                    // what the page shows
-    Machine.check("the machine we archived", ({ code }, mem) => code === mem.get(Keys.machine).code),
+    // named, reusable
+    ExpectArchivedToastBlock,
+    // what the page shows
+    Machine.status.is("Archived"),
+    Machine.check(
+      "the machine we archived",
+      ({ code }, mem) => code === mem.get(Keys.machine).code,
+    ),
   ],
 })
 ```
@@ -89,10 +94,18 @@ For one flow run once per case (a list of items), see [Data and mem](/guides/dat
 
 ```ts
 export const logDisruption = steps(DisruptionLog, (m) =>
-  m.method(LogPage.do.selectMachine).method(LogPage.do.fillShiftStart).method(LogPage.do.submit),
+  m
+    .method(LogPage.do.selectMachine)
+    .method(LogPage.do.fillShiftStart)
+    .method(LogPage.do.submit),
 );
 
-engine.map().gotoPage(LogPage).steps(logDisruption).gotoPage(LogPage).steps(logDisruption);
+engine
+  .map()
+  .gotoPage(LogPage)
+  .steps(logDisruption)
+  .gotoPage(LogPage)
+  .steps(logDisruption);
 ```
 
 A part is typed from the page it starts on, so it doesn't compile where it can't start. For signing in as a person, use an
@@ -102,8 +115,14 @@ Give a part a name and Studio draws its steps as one folded block (click it to o
 it. The same part twice is two groups. A long flow reads as a handful of blocks:
 
 ```ts
-export const signInAsShopper = steps("Sign in as the shopper", Login.checkpoint, (m) =>
-  m.method(Login.do.fillUsername).method(Login.do.fillPassword).method(Login.do.submitLogin, { lands: Inventory.checkpoint }),
+export const signInAsShopper = steps(
+  "Sign in as the shopper",
+  Login.checkpoint,
+  (m) =>
+    m
+      .method(Login.do.fillUsername)
+      .method(Login.do.fillPassword)
+      .method(Login.do.submitLogin, { lands: Inventory.checkpoint }),
 );
 ```
 
@@ -113,22 +132,27 @@ A Method that can end in two places (a login that works or fails) is followed wi
 with `.branch()` when it covers both:
 
 ```ts
-.method(Login.do.submit, { lands: Inventory.checkpoint })        // fails if it lands anywhere else
+// fails if it lands anywhere else
+.method(Login.do.submit, { lands: Inventory.checkpoint })
 
 .method(Login.do.submit)
-.branch({ InventoryPage: (m) => m.gotoPage(Cart), LoginPage: null })   // every outcome named; null ends there
+// every outcome named; null ends there
+.branch({ InventoryPage: (m) => m.gotoPage(Cart), LoginPage: null })
 ```
 
 ## What a flow says about itself
 
 ```ts
 engine.map({
-  title: "Sign in",                                          // the test's name and the demo's first slide
+  // the test's name and the demo's first slide
+  title: "Sign in",
   description: "A standard user signs in and lands on the inventory.",
-  labels: ["auth", "smoke"],                                 // groups: waygraph test --label auth
+  // groups: waygraph test --label auth
+  labels: ["auth", "smoke"],
   ticket: "QA-12",
   owner: "web",
-  video: "auth/{label}/{title}",                             // where --video saves it
+  // where --video saves it
+  video: "auth/{label}/{title}",
 });
 ```
 
@@ -158,7 +182,8 @@ a name already taken gets `-2`.
 ## Chain flows in the CLI
 
 ```sh
-waygraph run "loginFlow then shopFlow"        # two flows in one browser, in order
+# two flows in one browser, in order
+waygraph run "loginFlow then shopFlow"
 ```
 
 A flow can also nest another with `.flow(sub, { reset: true })`; `reset` clears cookies and storage first, to start a second user fresh.

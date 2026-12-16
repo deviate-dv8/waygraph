@@ -18,9 +18,11 @@ export const CheckOrderCreated = defineApiBlock({
   name: "check-order-created",
   from: Cart.checkpoint,
   to: [OrderConfirmed, OrderFailed],
-  method: "GET",                                           // shown in the demo's card
+  // shown in the demo's card
+  method: "GET",
   call: ({ request }) => request.get("/api/orders/latest"),
-  resolve: (r) => (r.ok ? OrderConfirmed : OrderFailed),   // r is { status, ok, body }
+  // r is { status, ok, body }
+  resolve: (r) => (r.ok ? OrderConfirmed : OrderFailed),
 });
 
 engine.map({ as: StandardUser }).gotoPage(Cart).method(CheckOrderCreated);
@@ -45,13 +47,21 @@ masked. Calls to other sites are counted and left out.
 ```ts
 // config/waygraph.config.ts
 network: {
-  names: { "POST /posts": "Seed the note" },                // what the card calls a route
-  thresholds: { slowMs: 1000, largeBytes: 100_000, chattyCalls: 10, nPlusOne: 4 },
+  // what the card calls a route
+  names: { "POST /posts": "Seed the note" },
+  thresholds: {
+    slowMs: 1000,
+    largeBytes: 100_000,
+    chattyCalls: 10,
+    nPlusOne: 4,
+  },
 },
 ```
 
 ```sh
-waygraph check --network latest      # the same GET twice, one route asked with many ids (N+1), slow, large, uncached, failed
+# the same GET twice, one route asked with many ids (N+1),
+# slow, large, uncached, failed
+waygraph check --network latest
 ```
 
 ## Simulate a bad network

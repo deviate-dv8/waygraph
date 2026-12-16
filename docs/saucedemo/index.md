@@ -29,25 +29,27 @@ One folder per screen, named for its URL (`waygraph map` checks they match), and
 
 ```
 examples/saucedemo/
-  config/waygraph.config.ts          base URL, the engine
+  config/waygraph.config.ts       base URL, the engine
   src/
     map/(main)/
-      (app_base)/                    the shop, as below; (api)/ holds its API Blocks
-      _page.block.ts                 the login page (/): its read and its Methods (fill, submit)
-      _sel.ts                        its selectors
-      _methods/                      one file per Method: fill-username, fill-password, submit
-      inventory.html/                the catalogue: _page.block.ts, _sel.ts, _items.ts, _methods/ (add, remove, all, open detail)
-      inventory-item.html/           one product: back to products
-      cart.html/                     the cart: continue shopping
-      checkout-step-one.html/        the info form: fill first name, last name, postal code, submit
-      checkout-step-two.html/        the summary: finish the order
-      checkout-complete.html/        the confirmation: back home
-      menu/                          the burger menu, a shell over every page after sign-in (all items, log out)
-    states/checkout.mem-keys.ts      Mem keys (credentials, the selected item), with their stubs
-    accounts/accounts.ts             the standard and problem shoppers
-    flows/                           one file per story, each with a title, a description and labels
-    stubs/                           narration several flows share
-  tests/                             Playwright specs running the flows
+      (app_base)/                 the shop, as below; (api)/ its API Blocks
+      _page.block.ts              the login page (/): its read and Methods
+      _sel.ts                     its selectors
+      _methods/                   one file per Method: fill-username, ...
+      inventory.html/             the catalogue: _page.block.ts, _sel.ts,
+                                  _items.ts, _methods/ (add, remove, ...)
+      inventory-item.html/        one product: back to products
+      cart.html/                  the cart: continue shopping
+      checkout-step-one.html/     the info form: names, postal code, submit
+      checkout-step-two.html/     the summary: finish the order
+      checkout-complete.html/     the confirmation: back home
+      menu/                       the burger menu, a shell over every page
+                                  after sign-in (all items, log out)
+    states/checkout.mem-keys.ts   Mem keys (credentials, the item), with stubs
+    accounts/accounts.ts          the standard and problem shoppers
+    flows/                        one file per story: title, description, labels
+    stubs/                        narration several flows share
+  tests/                          Playwright specs running the flows
 ```
 
 `waygraph graph` prints what can be reached from each screen; `waygraph check` names a page that `to` or `covers` writes and no page has.

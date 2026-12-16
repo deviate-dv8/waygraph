@@ -18,8 +18,10 @@ A flow is plain TypeScript. Waygraph plays it in a few ways, and none of them ch
 ```sh
 waygraph run homeCartFlow                  # one flow, by its export name
 waygraph run src/flows/home/cart.flow.ts   # or by its file
-waygraph run "loginFlow then shopFlow"     # two flows in one browser, in order
-waygraph run --label smoke                 # every flow with a label, one after another, each its own run
+# two flows in one browser, in order
+waygraph run "loginFlow then shopFlow"
+# every flow with a label, one after another, each its own run
+waygraph run --label smoke
 waygraph run homeCartFlow --non-headless --video   # watch it, and record it
 ```
 
@@ -34,13 +36,15 @@ waygraph run homeCartFlow --non-headless --video   # watch it, and record it
 
 ```sh
 waygraph test                              # every flow, as Playwright tests
-waygraph test -g checkout                  # the flows whose file or name matches
+# the flows whose file or name matches
+waygraph test -g checkout
 waygraph test --label auth                 # the flows with a label
 waygraph test --workers 4 --retries 2
 waygraph test ui                           # Playwright's UI mode
 waygraph test report                       # the last HTML report
 waygraph test --env staging                # loads .env.staging
-waygraph test --specs                      # your own Playwright spec files instead
+# your own Playwright spec files instead
+waygraph test --specs
 ```
 
 `waygraph test` builds Playwright's config from `config/waygraph.config.ts`, so a project has no `playwright.config.ts`.
@@ -94,10 +98,14 @@ save-machine: check "text-equals(.toast, "Saved")" didn't pass
 To look at something, reproduce a bug or check one thing, you don't write a flow: play a page's steps from the command line.
 
 ```sh
-waygraph context                                     # the pages, their moves, the accounts and the flows there already
-waygraph run --steps "Inventory, Inventory.do.addToCart, Cart" --as standard-user --mem-stub
-waygraph run --steps 'Registry, Registry.do.fillSearch("MCH-0111")'      # a Method with arguments
-waygraph demo --steps "Login, Login.do.fillUsername"                     # watch it
+# the pages, their moves, the accounts and the flows there already
+waygraph context
+waygraph run --as standard-user --mem-stub \
+  --steps "Inventory, Inventory.do.addToCart, Cart"
+# a Method with arguments
+waygraph run --steps 'Registry, Registry.do.fillSearch("MCH-0111")'
+# watch it
+waygraph demo --steps "Login, Login.do.fillUsername"
 ```
 
 The first name is the page to open, each later one a Method of a page, comma separated. It plays like a flow (a run log, a failure screenshot, an entry in Studio), and a name that isn't there says what the page has. `--as` starts signed in as an account.
@@ -105,9 +113,13 @@ The first name is the page to open, each later one a Method of a page, comma sep
 A one-off worth another go is kept outside the repo, and turned into a flow only when it earns one:
 
 ```sh
-waygraph run --steps "Inventory, Inventory.do.addToCart" --as standard-user --save add-one   # kept in .waygraph/, not the repo
-waygraph run --steps @add-one                                                            # again
-waygraph scratch promote add-one --title "Add one item" --description "Adds an item to the cart." --label cart
+# kept in .waygraph/, not the repo
+waygraph run --as standard-user --save add-one \
+  --steps "Inventory, Inventory.do.addToCart"
+# again
+waygraph run --steps @add-one
+waygraph scratch promote add-one --label cart \
+  --title "Add one item" --description "Adds an item to the cart."
 ```
 
 `promote` writes `src/flows/<page>/add-one.flow.ts` and asks for what a flow has to say about itself. `waygraph check` names two flows that play the same steps.
@@ -127,9 +139,11 @@ import each other without a cycle.
 A flow can set its time zone and network. They are put back when it ends, so an outage test doesn't leave the next flow offline:
 
 ```ts
-engine.map({ timezone: "Asia/Tokyo" })
-engine.map({ network: { throttle: "slow-3g" } })               // or "fast-3g", "offline", { latencyMs, downloadKbps, uploadKbps }
-engine.map({ network: { faults: [{ url: "**/api/orders", status: 503 }] } })   // or abort: true, delayMs: 3000
+engine.map({ timezone: "Asia/Tokyo" });
+// or "fast-3g", "offline", { latencyMs, downloadKbps, uploadKbps }
+engine.map({ network: { throttle: "slow-3g" } });
+// or abort: true, delayMs: 3000
+engine.map({ network: { faults: [{ url: "**/api/orders", status: 503 }] } });
 ```
 
 ## In a spec of your own
@@ -138,7 +152,11 @@ A flow can run from a Playwright test; the test's `context` and `page` are the f
 
 ```ts
 test("a name with markup is shown as text", async ({ page, context }) => {
-  await engine.map().gotoPage(Lines).method(Lines.do.search("<b>x</b>")).run(context, new MemPage(), { page });
+  await engine
+    .map()
+    .gotoPage(Lines)
+    .method(Lines.do.search("<b>x</b>"))
+    .run(context, new MemPage(), { page });
   await expect(page.locator("b")).toHaveCount(0);
 });
 ```
@@ -148,9 +166,12 @@ Specs are for what a flow can't say. Everything else is a flow, so `waygraph tes
 ## In CI
 
 ```yaml
-- run: npm ci && npx waygraph install --with-deps   # the browser and its system packages
-- run: npx waygraph check                            # warnings only
-- run: npx waygraph map                              # exits 1 when a folder doesn't match its URL
+# the browser and its system packages
+- run: npm ci && npx waygraph install --with-deps
+# warnings only
+- run: npx waygraph check
+# exits 1 when a folder doesn't match its URL
+- run: npx waygraph map
 - run: npx waygraph test --workers 4 --reporter=html,json
 ```
 

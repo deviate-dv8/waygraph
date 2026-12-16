@@ -8,7 +8,10 @@ An account is a person the app knows: a name, and the flow that signs them in. A
 
 ```ts
 // src/accounts/accounts.ts
-export const StandardUser = account("standard-user", { signIn: loginFlow, ttl: "9m" });
+export const StandardUser = account("standard-user", {
+  signIn: loginFlow,
+  ttl: "9m",
+});
 
 // a flow
 export const cartFlow = engine
@@ -35,7 +38,8 @@ graph LR
 An app signs people out after a while. Tell the account how long, a little under the app's own timeout:
 
 ```ts
-account("standard-user", { signIn: loginFlow, ttl: "15m" });     // "30s", "2h", "1d", or milliseconds
+// "30s", "2h", "1d", or milliseconds
+account("standard-user", { signIn: loginFlow, ttl: "15m" });
 ```
 
 An older session signs in again. An account with a `ttl` also saves its session in `.waygraph/sessions/`, so the next run and
@@ -52,7 +56,11 @@ An admin signed the person out, or the server restarted. `ttl` can't know. `stil
 start page (`baseUrl`) while the person is signed in:
 
 ```ts
-account("planner", { signIn: loginFlow, ttl: "15m", stillIn: [Trait.visible(HeaderSel.userMenu)] });
+account("planner", {
+  signIn: loginFlow,
+  ttl: "15m",
+  stillIn: [Trait.visible(HeaderSel.userMenu)],
+});
 ```
 
 After a kept or saved session is restored, the checks run. If one fails, the old session is forgotten, here and on disk, and the
@@ -64,10 +72,17 @@ page that differs when signed in (a dashboard, a user menu). If your start page 
 When one flow signs in several people (a magic link, by email), the account says who it is with `mem`, set right before it signs in:
 
 ```ts
-const person = (email: string) => (mem: MemPage) => mem.set(AuthKeys.recipient, { email });
+const person = (email: string) => (mem: MemPage) =>
+  mem.set(AuthKeys.recipient, { email });
 
-export const PlanningOfficer = account("planning-officer", { signIn: loginFlow, mem: person("kat@example.com") });
-export const Leadership = account("leadership", { signIn: loginFlow, mem: person("cesar@example.com") });
+export const PlanningOfficer = account("planning-officer", {
+  signIn: loginFlow,
+  mem: person("kat@example.com"),
+});
+export const Leadership = account("leadership", {
+  signIn: loginFlow,
+  mem: person("cesar@example.com"),
+});
 ```
 
 A flow `as` one of them needs nothing more, and whoever an earlier flow signed in as doesn't matter. A value given with `--data` still wins.

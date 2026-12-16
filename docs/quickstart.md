@@ -26,16 +26,16 @@ npm test                 # passes offline, straight away
 
 ```text
 my-app/
-├── config/waygraph.config.ts          # base URL, devices, demo and run settings
+├── config/waygraph.config.ts       # base URL, devices, demo and run settings
 ├── src/
-│   ├── map/(main)/(app_base)/         # the pages: one folder each
+│   ├── map/(main)/(app_base)/      # the pages: one folder each
 │   │   └── home/
-│   │       ├── _page.block.ts         # how it opens, what it shows, what you can do
-│   │       ├── _sel.ts                # its selectors
-│   │       └── _methods/              # one action per file
-│   ├── flows/                         # the tests
-│   └── states/                        # shared test data (you may not need it)
-└── tests/                             # plain Playwright specs, for what a flow can't say
+│   │       ├── _page.block.ts      # how it opens, what it shows, what to do
+│   │       ├── _sel.ts             # its selectors
+│   │       └── _methods/           # one action per file
+│   ├── flows/                      # the tests
+│   └── states/                     # shared test data (you may not need it)
+└── tests/                          # plain Playwright specs
 ```
 
 Open `src/map/(main)/(app_base)/home/_page.block.ts`. A page says how it opens (`url`), what it shows (`read`) and what you can
@@ -46,12 +46,22 @@ export const HomePage = definePageBlock({
   name: "page-home",
   checkpoint: "Home",
   url: HOME_URL,
-  verify: [Trait.text(DemoSel.title, "Hello Waygraph"), Trait.visible(DemoSel.catalog)],
+  verify: [
+    Trait.text(DemoSel.title, "Hello Waygraph"),
+    Trait.visible(DemoSel.catalog),
+  ],
   read: (ctx) => ({
     cartCount: ctx.page.number(DemoSel.cartCount),
-    items: ctx.page.list(`${DemoSel.catalog} li.item`, (row) => ({ name: row.text(".name"), inCart: row.visible("button.remove") })),
+    items: ctx.page.list(`${DemoSel.catalog} li.item`, (row) => ({
+      name: row.text(".name"),
+      inCart: row.visible("button.remove"),
+    })),
   }),
-  do: (self) => ({ addItem: addItem(self), removeItem: removeItem(self), clearCart: clearCart(self) }),
+  do: (self) => ({
+    addItem: addItem(self),
+    removeItem: removeItem(self),
+    clearCart: clearCart(self),
+  }),
 });
 ```
 
@@ -72,7 +82,8 @@ export const homeCartFlow = engine
 ```sh
 npx waygraph run homeCartFlow      # headless, pass or fail
 npx waygraph demo homeCartFlow     # a browser, step by step, with captions
-npx waygraph studio                # your pages and flows, drawn, in the browser
+# your pages and flows, drawn, in the browser
+npx waygraph studio
 ```
 
 [Running flows](/guides/running) says what each command is for.

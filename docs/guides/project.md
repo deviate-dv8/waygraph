@@ -12,26 +12,35 @@ installed.
 ```sh
 my-app/
 ├── config/
-│   └── waygraph.config.ts          # baseUrl, webServer, device, labels, demo; exports `engine`
+# baseUrl, webServer, device, labels, demo; exports `engine`
+│   └── waygraph.config.ts
 ├── src/
-│   ├── accounts/                   # the people the app knows: account("planner", { signIn, mem, ttl })
-│   ├── states/                     # mem keys with their stubs (*.mem-keys.ts); a page is its own Checkpoint
-│   ├── map/                        # the app, page by page: folders are its addresses
-│   │   ├── (main)/                 # the app under test (groups: not part of any address)
+# the people the app knows: account("planner", { signIn, mem, ttl })
+│   ├── accounts/
+# mem keys with their stubs (*.mem-keys.ts); a page is its own Checkpoint
+│   ├── states/
+# the app, page by page: folders are its addresses
+│   ├── map/
+# the app under test (groups: not part of any address)
+│   │   ├── (main)/
 │   │   │   ├── (app_base)/         # its pages
 │   │   │   │   ├── _sel.ts         # the layout's selectors
 │   │   │   │   ├── home/           # the page at /home
 │   │   │   │   └── platform/
 │   │   │   │       └── equipment/      # the page at /platform/equipment
 │   │   │   └── (api)/              # its API Blocks, a folder per resource
-│   │   └── (external)/             # other sites a flow visits: a mail catcher, a REST client
-│   └── flows/                      # use cases: a folder per page, like src/map/
+# other sites a flow visits: a mail catcher, a REST client
+│   │   └── (external)/
+# use cases: a folder per page, like src/map/
+│   └── flows/
 │       ├── auth/login/
 │       │   ├── success.flow.ts     # one file per outcome: loginSuccessFlow
 │       │   └── wrong-password.flow.ts
 │       └── (user-stories)/         # stories across pages
-├── tests/                          # Playwright specs, only for what a flow can't say
-├── .env.example                    # what the config reads, blank and commented
+# Playwright specs, only for what a flow can't say
+├── tests/
+# what the config reads, blank and commented
+├── .env.example
 └── .agents/skills/                 # how-to for coding agents
 ```
 
@@ -58,13 +67,20 @@ segment. A page that `covers` its children is the shell of every page under its 
 overwrites a file, and ends by writing the page names so what it made completes.
 
 ```sh
-npx waygraph gen page login --read error --do fillEmail,submit   # _page.block.ts, _sel.ts, _methods/fill-email…, _methods/submit…
-npx waygraph gen page "requests/[id]" --query tab --from Dashboard # a page with a [id] (Page.go({ id })), opened from Dashboard
-npx waygraph gen page dashboard --shell                          # a page that covers its children (a sidebar, a top bar)
-npx waygraph gen method login fillPassword                       # one more Method: its file, its entry in do, its selector
-npx waygraph gen flow login/success                              # src/flows/login/success.flow.ts over the page's moves
-npx waygraph gen keys signup email,name                          # src/states/signup.mem-keys.ts
-npx waygraph gen account owner                                   # src/accounts/owner.ts
+# _page.block.ts, _sel.ts, _methods/fill-email…, _methods/submit…
+npx waygraph gen page login --read error --do fillEmail,submit
+# a page with a [id] (Page.go({ id })), opened from Dashboard
+npx waygraph gen page "requests/[id]" --query tab --from Dashboard
+# a page that covers its children (a sidebar, a top bar)
+npx waygraph gen page dashboard --shell
+# one more Method: its file, its entry in do, its selector
+npx waygraph gen method login fillPassword
+# src/flows/login/success.flow.ts over the page's moves
+npx waygraph gen flow login/success
+# src/states/signup.mem-keys.ts
+npx waygraph gen keys signup email,name
+# src/accounts/owner.ts
+npx waygraph gen account owner
 ```
 
 Every selector it writes is `"TODO"`: fill them in, and `waygraph check` lists the ones left. `--inline` writes Methods in the
@@ -112,7 +128,11 @@ The result is the same as there: fewer decisions, no registry file to keep in sy
 too):
 
 ```json
-"imports": { "#config/*": "./config/*.ts", "#states/*": "./src/states/*.ts", "#map/*": "./src/map/*.ts" }
+"imports": {
+  "#config/*": "./config/*.ts",
+  "#states/*": "./src/states/*.ts",
+  "#map/*": "./src/map/*.ts"
+}
 ```
 
 ```ts
@@ -139,11 +159,14 @@ Groups of flows are labels in the config. A label is a name, or an object that a
 ```ts
 // config/waygraph.config.ts
 labels: [
-  "smoke",                                                    // a flow says map({ labels: ["smoke"] })
-  { name: "auth", flows: ["src/flows/auth/**"] },             // every flow under that folder
+  // a flow says map({ labels: ["smoke"] })
+  "smoke",
+  // every flow under that folder
+  { name: "auth", flows: ["src/flows/auth/**"] },
   {
     name: "checkout",
-    flows: ["src/flows/checkout/**", "checkoutFlow"],         // a glob, or one flow by its export name
+    // a glob, or one flow by its export name
+    flows: ["src/flows/checkout/**", "checkoutFlow"],
     description: "placing an order",
   },
 ],

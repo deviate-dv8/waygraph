@@ -19,23 +19,36 @@ graph LR
 ## Declare it
 
 ```ts
-// src/map/(app_base)/dashboard/_page.block.ts: the dashboard is a page, and the shell of everything below it
+// src/map/(app_base)/dashboard/_page.block.ts
+// the dashboard is a page, and the shell of everything below it
 export const Dashboard = definePageBlock({
   name: "page-dashboard",
   checkpoint: "Dashboard",
   route: "folder",
   covers: "children",
 
-  // links valid on every covered page: one declaration instead of a Nav per page
+  // links valid on every covered page:
+  // one declaration instead of a Nav per page
   links: (self) => ({
     documents: self.link({ to: "Documents", click: Sel.documents }),
-    templates: self.link({ to: "Templates", click: Sel.templates, for: [Admin] }),   // who sees it
-    up: self.link({ to: "parent", click: Sel.backCrumb }),                           // the page above, in the site map
+    // who sees it
+    templates: self.link({
+      to: "Templates",
+      click: Sel.templates,
+      for: [Admin],
+    }),
+    // the page above, in the site map
+    up: self.link({ to: "parent", click: Sel.backCrumb }),
   }),
   // what every covered page shows
   read: (ctx) => ({ user: ctx.page.text(Sel.userMenu) }),
   // what can appear on any of them
-  interrupts: { sound: { when: Sel.soundModal, do: (page) => page.locator(Sel.notNow).click() } },
+  interrupts: {
+    sound: {
+      when: Sel.soundModal,
+      do: (page) => page.locator(Sel.notNow).click(),
+    },
+  },
 });
 ```
 
@@ -85,8 +98,21 @@ verify: [Trait.breadcrumbs(CrumbsSel.link)]
 the button) and on Page Blocks (who can open the page). It takes `account(...)` values, so a typo is a type error.
 
 ```ts
-export const EquipmentRegistryPage = definePageBlock({ name: "equipment-registry", checkpoint: "EquipmentRegistry", url: "/equipment", for: [Admin] });
-export const AddMachineBlock = defineMethodBlock({ name: "add-machine", from: EquipmentRegistry, to: EquipmentRegistry, for: [Admin], async act(page) { /* … */ } });
+export const EquipmentRegistryPage = definePageBlock({
+  name: "equipment-registry",
+  checkpoint: "EquipmentRegistry",
+  url: "/equipment",
+  for: [Admin],
+});
+export const AddMachineBlock = defineMethodBlock({
+  name: "add-machine",
+  from: EquipmentRegistry,
+  to: EquipmentRegistry,
+  for: [Admin],
+  async act(page) {
+    /* … */
+  },
+});
 ```
 
 - `waygraph test --flows` adds one **access test** per account (`access › planner`, tagged `@access @planner`): signed
@@ -115,9 +141,17 @@ away, as Traits, and where the person ends up:
 
 ```ts
 export const viewerRefusedFlow = engine
-  .map({ as: Viewer, title: "A viewer can't open the admin screen", labels: ["rbac"] })
-  .refused(Admin, Login, [Trait.url({ pathname: "/login" }), Trait.visible(LoginSel.notice)])
-  .method(Login.do.fillUsername)        // typed, and played, as being on Login from here
+  .map({
+    as: Viewer,
+    title: "A viewer can't open the admin screen",
+    labels: ["rbac"],
+  })
+  .refused(Admin, Login, [
+    Trait.url({ pathname: "/login" }),
+    Trait.visible(LoginSel.notice),
+  ])
+  // typed, and played, as being on Login from here
+  .method(Login.do.fillUsername);
 ```
 
 - **The Traits define the refusal**, whatever the app does: a redirect (`Trait.url`), a message (`Trait.visible`), content that must

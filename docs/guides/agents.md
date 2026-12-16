@@ -29,11 +29,15 @@ Remove all), **Navigate** and **Go back**. Keys a Block needs come from `--data`
 A session is a browser that keeps running in the background. Every command takes its id and answers with JSON.
 
 ```sh
-npx waygraph pilot start [--data '{...}']      # browser + the whole graph + where it is; --data: whose keys (else mem stubs)
+# browser + the whole graph + where it is; --data: whose keys (else mem stubs)
+npx waygraph pilot start [--data '{...}']
 npx waygraph pilot status  <id>                # the menu, no side effects
-npx waygraph pilot send    <id> submit-login   # run one Block (a menu index or a name); --data '{...}' sets keys first
-npx waygraph pilot reach   <id> OrderComplete  # find the route and play it, checking every step
-npx waygraph pilot read    <id> catalog.items  # what the page shows (a page's `read`)
+# run one Block (a menu index or a name); --data '{...}' sets keys first
+npx waygraph pilot send    <id> submit-login
+# find the route and play it, checking every step
+npx waygraph pilot reach   <id> OrderComplete
+# what the page shows (a page's `read`)
+npx waygraph pilot read    <id> catalog.items
 npx waygraph browser stop  <id>                # done
 ```
 
@@ -57,7 +61,8 @@ npx waygraph browser start --goto /login
 npx waygraph auto goto  <id> /login
 npx waygraph auto type  <id> "#username" "standard_user"
 npx waygraph auto click <id> "#login-button"
-npx waygraph auto reload <id>                  # loads the Block files just written
+# loads the Block files just written
+npx waygraph auto reload <id>
 ```
 
 ## Session commands at a glance
@@ -77,9 +82,11 @@ start.
 written), **waygraph-pilot** (driving a session) and **waygraph-blind-pilot** (starting from nothing).
 
 ```sh
-npx waygraph agent-dive --loop claude      # also opencode, cursor, vscode: planner / author / healer agents
+# also opencode, cursor, vscode: planner / author / healer agents
+npx waygraph agent-dive --loop claude
 npx waygraph --skill-convention            # print a skill
-npx waygraph upgrade --skills              # refresh them after updating waygraph
+# refresh them after updating waygraph
+npx waygraph upgrade --skills
 ```
 
 Every command and the session protocol (for a client of your own): [Pilot](../reference/pilot),

@@ -15,9 +15,14 @@ export const AdminPane = pane("admin", { as: Admin });
 
 export const approvalFlow = engine
   .map({ panes: [PlannerPane, AdminPane] })
-  .in(PlannerPane).gotoPage(Registry).method(Registry.do.requestRepair)
-  .in(AdminPane).gotoPage(Requests).method(Requests.do.approve)
-  .in(PlannerPane).gotoPage(Registry, { expect: [Machine.status.is("Approved")] });
+  .in(PlannerPane)
+  .gotoPage(Registry)
+  .method(Registry.do.requestRepair)
+  .in(AdminPane)
+  .gotoPage(Requests)
+  .method(Requests.do.approve)
+  .in(PlannerPane)
+  .gotoPage(Registry, { expect: [Machine.status.is("Approved")] });
 ```
 
 > The planner requests a repair. The admin approves it. Back with the planner, the machine reads Approved.
@@ -53,9 +58,18 @@ in: back to one screen. `.in()` it again later and it opens afresh, signed in ag
 ```ts
 engine
   .map({ memStub: true, panes: [Standard, Problem] })
-  .in(Standard).gotoPage(Inventory).method(Inventory.do.addToCart)        // one screen
-  .in(Problem).gotoPage(Inventory).gotoPage(Cart)                    // two, side by side
-  .in(Standard).gotoPage(Cart).close(Problem)                            // one again
+  // one screen
+  .in(Standard)
+  .gotoPage(Inventory)
+  .method(Inventory.do.addToCart)
+  // two, side by side
+  .in(Problem)
+  .gotoPage(Inventory)
+  .gotoPage(Cart)
+  // one again
+  .in(Standard)
+  .gotoPage(Cart)
+  .close(Problem)
   .gotoPage(Inventory);
 ```
 

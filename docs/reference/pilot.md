@@ -25,9 +25,13 @@ All three take the same session commands with the same id.
 ## Lifecycle
 
 ```bash
-waygraph browser sessions [--json]       # what's live: check before opening another
-waygraph pilot start                     # {"sessionId":"bb65d74c","socketPath":"...","headless":false,"graph":{...},"snapshot":{...}}
-waygraph pilot attach <id>               # graph + snapshot for a session already running
+# what's live: check before opening another
+waygraph browser sessions [--json]
+# {"sessionId":"bb65d74c","socketPath":"...","headless":false,
+#  "graph":{...},"snapshot":{...}}
+waygraph pilot start
+# graph + snapshot for a session already running
+waygraph pilot attach <id>
 waygraph browser attach <id>             # a terminal picker on it
 waygraph browser stop <id>               # or --all
 ```
@@ -73,8 +77,11 @@ session, run `resync` before the next pick.
 A live session watches the page for things no Block covers yet, and says so once per element:
 
 ```text
-[waygraph] unmapped nav link on this page: /settings - no NavBlock covers this URL; add defineNavBlock
-[waygraph] unmapped button on this page: #save-draft - no Method/NavClick Block selector matches; consider defineMethodBlock or defineNavClickBlock
+[waygraph] unmapped nav link on this page: /settings
+  - no NavBlock covers this URL; add defineNavBlock
+[waygraph] unmapped button on this page: #save-draft
+  - no Method/NavClick Block selector matches;
+    consider defineMethodBlock or defineNavClickBlock
 ```
 
 `console <id>` returns them. `waygraph check` can't find these: there's no Block to scan.
@@ -137,7 +144,8 @@ as it goes:
 waygraph auto click <id> "<selector>"
 waygraph auto type <id> "<selector>" "<text>"
 waygraph auto goto <id> "<url>"
-waygraph auto reload <id>                # loads Block files just written, keeps the page and mem
+# loads Block files just written, keeps the page and mem
+waygraph auto reload <id>
 ```
 
 `click` / `type` / `goto` re-detect where the session is and return a snapshot; a selector that matches nothing is a

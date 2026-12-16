@@ -8,15 +8,18 @@ import { defineConfig, Engine } from "waygraph";
 
 const config = defineConfig({
   baseUrl: "http://localhost:3130",
-  testDir: "tests",                                  // default
-  webServer: { command: "npm start", port: 3130 },   // started around test, run, demo and auto
-  extensions: ["hoppscotch"],                        // browser extensions to load
-  playwright: { workers: 1, timeout: 180_000, use: { video: "on" } },   // merged over waygraph's defaults
-  run:  { slowMo: 0, video: { viewport: "1280x720" } },
+  testDir: "tests", // default
+  // started around test, run, demo and auto
+  webServer: { command: "npm start", port: 3130 },
+  // browser extensions to load
+  extensions: ["hoppscotch"],
+  // merged over waygraph's defaults
+  playwright: { workers: 1, timeout: 180_000, use: { video: "on" } },
+  run: { slowMo: 0, video: { viewport: "1280x720" } },
   demo: { pace: "fast", typingMs: 20, autoNext: true, appearance: "dark" },
 });
 export default config;
-export const engine = new Engine(config);           // every flow imports this
+export const engine = new Engine(config); // every flow imports this
 ```
 
 ```mermaid
@@ -71,7 +74,8 @@ The config can be a function of them, so one project points at several environme
 
 ```typescript
 export default defineConfig(({ mode, env }) => ({
-  baseUrl: env.BASE_URL,            // .env: http://localhost:3000 · .env.staging: https://staging.example.com
+  // .env: http://localhost:3000 · .env.staging: https://staging.example.com
+  baseUrl: env.BASE_URL,
   extensions: mode === "staging" ? [] : ["hoppscotch"],
 }));
 ```

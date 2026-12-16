@@ -124,9 +124,12 @@ survives. For a flow that must BE the surviving tab after it returns (an interac
 demo, a hand-back to a caller), ask for the page back explicitly:
 
 ```typescript
-const { result, page } = await registerFlow.run(context, mem, { closeOnFinish: false });
-// `result.__state` reached the terminal Checkpoint; `page` is still open where the
-// flow left it - the caller keeps driving it, and closes it whenever IT is done.
+const { result, page } = await registerFlow.run(context, mem, {
+  closeOnFinish: false,
+});
+// `result.__state` reached the terminal Checkpoint; `page` is still open
+// where the flow left it: the caller keeps driving it, and closes it
+// whenever IT is done.
 ```
 
 ### Capture a popup (`target=_blank` click)
@@ -138,12 +141,19 @@ event armed before the click that is expected to open exactly one popup:
 
 ```typescript
 let popup: Page | undefined;
-context.once("page", (p) => { popup = p; });
-await linkHandle.click();          // the block that causes the popup (e.g. the
-                                    // MailHog email's real verify link)
+context.once("page", (p) => {
+  popup = p;
+});
+// the block that causes the popup (e.g. the
+await linkHandle.click();
+// MailHog email's real verify link)
 if (popup) {
-  await popup.waitForLoadState();  // fully loaded before calling into the engine
-  await verifyLinkFlow.run(context, mem, { page: popup, closeOnFinish: false });
+  // fully loaded before calling into the engine
+  await popup.waitForLoadState();
+  await verifyLinkFlow.run(context, mem, {
+    page: popup,
+    closeOnFinish: false,
+  });
   // popup is now the caller's page - close it when done, or leave it as the
   // surviving tab of a demo.
 }

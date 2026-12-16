@@ -46,8 +46,11 @@ defineMethodBlock({
   name: "confirm-archive",
   from: ArchiveConfirm,
   to: Registry,
-  async act(page) { await page.locator(DetailSel.archiveConfirm).click(); },
-  verify: [Trait.url({ pathname: "/platform/plant/equipment" })],       // arrived on the list
+  async act(page) {
+    await page.locator(DetailSel.archiveConfirm).click();
+  },
+  // arrived on the list
+  verify: [Trait.url({ pathname: "/platform/plant/equipment" })],
 });
 ```
 
@@ -55,7 +58,9 @@ defineMethodBlock({
 
 ```ts
 verify: (out) =>
-  out.__state === "InventoryPage" ? [Trait.url({ pathname: "/inventory.html" })] : [Trait.visible(LoginSel.errorBanner)],
+  out.__state === "InventoryPage"
+    ? [Trait.url({ pathname: "/inventory.html" })]
+    : [Trait.visible(LoginSel.errorBanner)],
 ```
 
 ## `expect`: what the scenario expects
@@ -79,7 +84,10 @@ defineMethodBlock({
   name: "submit-machine",
   from: AddMachine,
   to: [MachineDetail, AddMachine],
-  expect: { MachineDetail: [ExpectSavedToastBlock], AddMachine: [ExpectFieldErrorsBlock] },
+  expect: {
+    MachineDetail: [ExpectSavedToastBlock],
+    AddMachine: [ExpectFieldErrorsBlock],
+  },
   // ...
 });
 ```
@@ -87,10 +95,15 @@ defineMethodBlock({
 **On the step**, for what only this scenario expects (added to the Block's own):
 
 ```ts
-engine.map({ as: Planner })
+engine
+  .map({ as: Planner })
   .gotoPage(Registry, { expect: [Registry.expects.header] })
-  .method(Detail.do.confirmArchive, { expect: [ExpectArchivedToastBlock, Machine.status.is("Archived")] })
-  .method(Registry.do.sortByName, { expect: [Registry.expects.archivedLast] });
+  .method(Detail.do.confirmArchive, {
+    expect: [ExpectArchivedToastBlock, Machine.status.is("Archived")],
+  })
+  .method(Registry.do.sortByName, {
+    expect: [Registry.expects.archivedLast],
+  });
 ```
 
 | Write | Does |
@@ -111,7 +124,8 @@ costs its slowest check, not the sum, and a failing step reports **every** expec
 
 ```text
 confirm-archive: 2 expectations didn't hold
-  - expect-archived-toast › text-equals(.toast, "Equipment archived"): wanted "Equipment archived" in .toast; saw "Saved"
+  - expect-archived-toast › text-equals(.toast, "Equipment archived"):
+  wanted "Equipment archived" in .toast; saw "Saved"
   - read(machine.status): wanted machine.status = "Archived"; saw "Operational"
   on      /platform/plant/equipment ("Equipment")
 ```
@@ -126,11 +140,13 @@ Method step, and the expectation reads what it left.
 const fiveRows: Trait = {
   name: "five-rows",
   wants: "5 rows",
-  says: "has 5 rows",                            // optional: the demo's ring label, in words, without the selector
-  selector: "table",                             // optional: the demo rings it after the step
+  // optional: the demo's ring label, in words, without the selector
+  says: "has 5 rows",
+  // optional: the demo rings it after the step
+  selector: "table",
   async check(page) {
     const n = await page.locator("tr").count();
-    return { ok: n === 5, saw: `${n} rows` };   // or just true / false
+    return { ok: n === 5, saw: `${n} rows` }; // or just true / false
   },
 };
 ```
@@ -144,7 +160,9 @@ const machineRowDown: Trait = {
   wants: "the machine's row to read Down",
   async check(page, mem) {
     const row = RegistrySel.rowOf(mem.get(Keys.machine).code);
-    const status = await page.locator(`${row} ${RegistrySel.status}`).textContent();
+    const status = await page
+      .locator(`${row} ${RegistrySel.status}`)
+      .textContent();
     return { ok: status === "Down", saw: String(status), at: row };
   },
 };

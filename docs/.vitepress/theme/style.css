@@ -4,6 +4,8 @@
 :root {
   --vp-font-family-base: "Assistant", ui-sans-serif, system-ui, sans-serif;
   --vp-font-family-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  /* Code blocks are written to 80 columns (a docs test holds them to it); this is the size that fits that in the page's column. */
+  --vp-code-font-size: 0.8em;
 
   --vp-c-brand-1: var(--wg-blue-600);
   --vp-c-brand-2: var(--wg-blue-500);

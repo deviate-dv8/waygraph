@@ -7,10 +7,13 @@ Map, and where the removed forms are listed ([Deprecated and removed](./deprecat
 
 ```sh
 npm install waygraph@latest
-npx waygraph install                                  # what the new version needs (a newer browser, voice model)
-npx waygraph upgrade                                  # dry run: lists new and changed scaffold files
+# what the new version needs (a newer browser, voice model)
+npx waygraph install
+# dry run: lists new and changed scaffold files
+npx waygraph upgrade
 npx waygraph upgrade --skills                         # refresh .agents/skills
-npx waygraph upgrade --codemod keys                   # rewrite code a release changed (see Deprecated and removed)
+# rewrite code a release changed (see Deprecated and removed)
+npx waygraph upgrade --codemod keys
 ```
 
 The codemods are `keys`, `flows`, `checkpoints`, `lands`, `ff`, `chain`, `pages` and `expect`; [Deprecated and removed](./deprecated)

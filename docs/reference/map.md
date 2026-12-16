@@ -7,20 +7,20 @@ separate schema to keep in sync. The guide is [Your project](../guides/project);
 
 ```text
 src/map/
-  (main)/                   # the app under test: the groups of everything it owns
-    (app_base)/              # its pages - a group, never part of any Checkpoint tag
-      dashboard/              # One folder per Checkpoint - "Dashboard"
-        _page.block.ts         # arrival hub (definePageBlock) - fixed name, every folder
-        _sel.ts                  # selectors for this Checkpoint - fixed name, every folder
-        _expect/                  # what a scenario can expect on this page (Expect Blocks) - fixed name
-        _methods/                 # this Checkpoint's own action Blocks - fixed name, every
-          click-widget.block.ts    # folder. Contents keep their own descriptive names -
-    (api)/                          # the app's API Blocks (defineApiBlock), grouped by resource
-    (given)/                        # its preconditions (defineGivenBlock): seeds with their undo
+  (main)/                 # the app under test: the groups of everything it owns
+    (app_base)/           # its pages: a group, never part of a Checkpoint tag
+      dashboard/          # one folder per Checkpoint: "Dashboard"
+        _page.block.ts    # arrival hub (definePageBlock); fixed name
+        _sel.ts           # selectors for this Checkpoint; fixed name
+        _expect/          # what a scenario can expect here (Expect Blocks)
+        _methods/         # this Checkpoint's own action Blocks; fixed name,
+          click-widget.block.ts   # the files keep descriptive names
+    (api)/                # the app's API Blocks (defineApiBlock), by resource
       posts/
         seed-note.api.block.ts
-  (external)/                     # other people's sites, only the folder itself is fixed.
-    docs/                    # a genuinely cross-origin group, same shape - "Docs"
+    (given)/              # its preconditions (defineGivenBlock) with their undo
+  (external)/             # other people's sites: only the folder is fixed
+    docs/                 # a cross-origin group, same shape
       _page.block.ts
       _sel.ts
 ```
@@ -75,8 +75,10 @@ src/map/(external)/hoppscotch/
 ```
 
 ```bash
-waygraph map pack hoppscotch [project] [--out <dir>] [--name <package>] [--version <x.y.z>]
-# -> .waygraph/packages/hoppscotch: compiled .js + .d.ts, index re-exporting every module, package.json,
+waygraph map pack hoppscotch [project] \
+  [--out <dir>] [--name <package>] [--version <x.y.z>]
+# -> .waygraph/packages/hoppscotch:
+#    compiled .js + .d.ts, an index re-exporting every module, package.json,
 #    and waygraph.map.json (its Blocks with routes, its Checkpoints)
 cd .waygraph/packages/hoppscotch && npm publish
 ```
@@ -87,7 +89,8 @@ another project, `npm i waygraph-map-hoppscotch` is all it takes: the scanner fi
 them like any module:
 
 ```typescript
-import { HoppscotchRestPage } from "waygraph-map-hoppscotch";   // .nav, .do.setUrl, .expects.status
+// .nav, .do.setUrl, .expects.status
+import { HoppscotchRestPage } from "waygraph-map-hoppscotch";
 ```
 
 The scaffold's `(external)/hoppscotch` and `(external)/mailpit` are written this way.

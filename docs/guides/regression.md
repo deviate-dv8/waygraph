@@ -11,10 +11,17 @@ A label groups flows. Declare the labels in the config, and put them on flows:
 
 ```ts
 // config/waygraph.config.ts
-labels: ["smoke", "empty-db", { name: "auth", flows: ["src/flows/auth/**"], description: "sign in and out" }],
-
-// a flow
-engine.map({ title: "Sign in", labels: ["auth", "smoke"] })
+labels: ([
+  "smoke",
+  "empty-db",
+  {
+    name: "auth",
+    flows: ["src/flows/auth/**"],
+    description: "sign in and out",
+  },
+],
+  // a flow
+  engine.map({ title: "Sign in", labels: ["auth", "smoke"] }));
 ```
 
 `new Engine(config)` types `map({ labels })` from that list, so a typo is a compile error and the editor completes the names. A
@@ -22,7 +29,8 @@ label with `{ name, flows }` also puts itself on flows by glob or export name.
 
 ```sh
 waygraph test --label auth            # as tests, in parallel
-waygraph run --label auth --video     # one after another, each its own run and video
+# one after another, each its own run and video
+waygraph run --label auth --video
 waygraph demo --label showcase        # a demo of each, in order
 waygraph list --label auth            # which flows
 ```
@@ -39,9 +47,11 @@ the editor and a typo is a compile error.
 labels: [
   "smoke",
   "setup",
-  { name: "checkout", after: "setup" },       // a flow labelled checkout/* starts once every setup flow has ended
+  // a flow labelled checkout/* starts once every setup flow has ended
+  { name: "checkout", after: "setup" },
   "checkout/guest",
-  "checkout/member",                          // guest and member play at the same time
+  // guest and member play at the same time
+  "checkout/member",
   { name: "reports", after: ["checkout", "setup"] },
 ],
 ```
@@ -67,10 +77,14 @@ labels: ["smoke", "auth", { name: "empty-db", regression: false }],
 A flow carrying `empty-db` (or a label beneath it) is left out of the full run: it shows as skipped, with why. `--label empty-db` plays it anyway.
 
 ```sh
-waygraph test                         # everything except what a label leaves out
-waygraph test --include smoke         # for this run only: just the flows with one of these labels
-waygraph test --exclude flaky,slow    # for this run only: not these (instead of the labels' own)
-waygraph test --label empty-db        # a label always plays its flows, even when it leaves them out
+# everything except what a label leaves out
+waygraph test
+# for this run only: just the flows with one of these labels
+waygraph test --include smoke
+# for this run only: not these (instead of the labels' own)
+waygraph test --exclude flaky,slow
+# a label always plays its flows, even when it leaves them out
+waygraph test --label empty-db
 waygraph test --all                   # everything
 ```
 
@@ -79,7 +93,8 @@ waygraph test --all                   # everything
 ## See the plan first
 
 ```sh
-waygraph test --plan                  # the lanes in time, what waits for what, what each flow needs; plays nothing
+# the lanes in time, what waits for what, what each flow needs; plays nothing
+waygraph test --plan
 waygraph test --plan --label checkout # for a group
 waygraph test --plan --json           # the same as data
 ```
@@ -91,13 +106,20 @@ It lays the flows over the workers (or the environments of a `baseUrl` list) the
 `baseUrl` can be a list: several copies of the app, when your flows are independent and running 400 of them one by one is too slow.
 
 ```ts
-baseUrl: ["http://env-a:3000", "http://env-b:3000", "http://env-c:3000", "http://env-d:3000"],
+baseUrl: [
+  "http://env-a:3000",
+  "http://env-b:3000",
+  "http://env-c:3000",
+  "http://env-d:3000",
+],
 ```
 
 ```sh
-waygraph test                              # the flows spread over the four, one flow per environment at a time
+# the flows spread over the four, one flow per environment at a time
+waygraph test
 waygraph run --label showcase --video      # recorded runs, four at once
-waygraph test --base-url http://env-b:3000 # the whole run on one (a CI job per environment)
+# the whole run on one (a CI job per environment)
+waygraph test --base-url http://env-b:3000
 ```
 
 - **A string behaves as it always did.** With a list, `run`, `demo`, Pilot and Studio use the first.
