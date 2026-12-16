@@ -11,8 +11,8 @@ convention gives it, and an agent or a new teammate follows the same convention 
 |---|---|
 | a class per page (`LoginPage`) | a [Page Block](./guides/pages) per page: `LoginPage` opens it, `LoginPage.do.*` is what you can do there, `LoginPage.expects.*` what a scenario can expect |
 | methods on the class (`login(user, pass)`) | [Blocks](./guides/pages), one action each (`fill-username`, `fill-password`, `submit-login`), in the page's folder |
-| locators in the class | a `_sel.ts` beside the page's Blocks |
-| assertions at the end of the test | `verify` on every Block (it arrived and took effect, in every flow), and `expect` on a step (what this scenario expects) |
+| locators in the class | a `_sel.ts` beside the page's [Blocks](/guides/pages#the-pieces-under-a-page) |
+| assertions at the end of the test | `verify` on every Block (it arrived and took effect, in every [flow](/guides/flows)), and `expect` on a step (what this scenario expects) |
 | test data in the test | typed [mem keys](./guides/data), with stubs for runs that don't care |
 | a test reads a value off the page | the page's [`read`](./guides/pages#what-it-shows-read): what it shows, as typed data, read after every step |
 | the test is a function calling methods | a [flow](./guides/flows): `map().gotoPage(LoginPage).method(LoginPage.do.submitLogin)…`, which TypeScript checks never skips between pages |
@@ -25,7 +25,7 @@ What the fixed parts buy, past the page object:
   `_methods/*.method.block.ts`, `_sel.ts`, `_read.block.ts`): nothing to decide, nothing to name twice. `waygraph check`
   says when something isn't where it goes.
 - **The same Blocks do more than test.** The [demo](./guides/demo) plays a flow for a person to watch; `waygraph auto`
-  and Pilot let an agent explore the app with them; [Waygraph Studio](./guides/studio) draws the site map from them.
+  and [Pilot](/guides/agents) let an agent explore the app with them; [Waygraph Studio](./guides/studio) draws the site map from them.
 
 ## Side by side
 
@@ -47,7 +47,7 @@ Blocks stop at the step that broke and say what the page showed.
 ## Adopting it one flow at a time
 
 A team with page objects doesn't rewrite them. A Block can call a page object's method as it is; what the Block adds is
-where the step lands (a Checkpoint) and the check that it got there (verify). Start with one flow:
+where the step lands (a [Checkpoint](/glossary#checkpoint)) and the check that it got there (verify). Start with one flow:
 
 ```ts
 import { defineMethodBlock, Trait } from "waygraph";

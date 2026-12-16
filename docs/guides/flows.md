@@ -52,7 +52,7 @@ A step that lands somewhere other than `lands` fails: `"submit-login" landed on 
 ## What the scenario expects
 
 `expect` takes checks that are true in this scenario: what a page shows (`HomePage.read.cartCount.is(1)`), a check you write
-(`HomePage.check("two rows", ({ items }) => items.length === 2)`), or a named Expect Block. A step's expectations run together after its
+(`HomePage.check("two rows", ({ items }) => items.length === 2)`), or a named [Expect Block](/guides/pages#the-pieces-under-a-page). A step's expectations run together after its
 own `verify` and report every one that failed. [Checks](/guides/checks) says how they differ from `verify`.
 
 ```ts
@@ -111,7 +111,7 @@ engine
 A part is typed from the page it starts on, so it doesn't compile where it can't start. For signing in as a person, use an
 [account](/guides/accounts) instead.
 
-Give a part a name and Studio draws its steps as one folded block (click it to open the steps), and the run log says which steps belong to
+Give a part a name and [Studio](/guides/studio) draws its steps as one folded block (click it to open the steps), and the run log says which steps belong to
 it. The same part twice is two groups. A long flow reads as a handful of blocks:
 
 ```ts
@@ -156,7 +156,7 @@ engine.map({
 });
 ```
 
-`waygraph list`, the manifest and Studio show all of it, and `waygraph check` names the flows still without a description.
+`waygraph list`, the [manifest](/reference/run-log#the-manifest) and Studio show all of it, and `waygraph check` names the flows still without a description.
 The `video` key works like an S3 key: tokens `{flow}`, `{title}`, `{label}`, `{date}`, `{time}`, `{pane}`; the last part is the file name;
 a name already taken gets `-2`.
 

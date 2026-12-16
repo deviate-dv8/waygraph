@@ -4,7 +4,7 @@ Read this once and the rest of the docs have a place to hang. It shows what happ
 
 ## From a command to a flow
 
-`waygraph test` is Playwright's test runner with your flows as the tests. `run` and `demo` play one flow in a browser waygraph opens itself, with no test runner around it.
+`waygraph test` is Playwright's test runner with your [flows](/guides/flows) as the tests. `run` and `demo` play one flow in a browser waygraph opens itself, with no test runner around it.
 
 ```mermaid
 flowchart TD
@@ -21,7 +21,7 @@ flowchart TD
 | Command | Who opens the browser | What wraps the flow |
 |---|---|---|
 | `waygraph test` | Playwright, from its own `page` and `context` | workers, retries, `trace`, the HTML report |
-| `waygraph run` | waygraph | nothing: a run log, and a failure screenshot |
+| `waygraph run` | waygraph | nothing: a [run log](/reference/run-log), and a failure screenshot |
 | `waygraph demo` | waygraph | the overlay: step panel, captions, rings, optional video and voice |
 
 The flow itself is played by the same engine in all three. A flow that passes under `run` plays the same steps under `test`.
@@ -53,9 +53,9 @@ flowchart TD
   class G,S,L1,L2,L3,F,UD yours
 ```
 
-1. **Skip checks.** Left out of the full run? Starts on a page it doesn't open? Played by another environment? Then it is skipped here. A flow whose label `after`s others waits for them to end, and isn't played if one didn't pass.
-2. **Fill mem.** `--data` wins; the account's `mem` and the mem stubs fill the rest. A step that requires a key nobody supplied stops the flow here, naming it, before any browser opens.
-3. **Setup.** `given` preconditions play, then an `as:` account signs in (its saved session is restored, or its `signIn` flow plays). The flow's timezone and network apply with its first step.
+1. **Skip checks.** Left out of the full run? Starts on a page it doesn't open? Played by another environment? Then it is skipped here. A flow whose [label](/guides/regression#labels) `after`s others waits for them to end, and isn't played if one didn't pass.
+2. **Fill mem.** `--data` wins; the [account](/guides/accounts)'s `mem` and the [mem stubs](/guides/data#stubs) fill the rest. A step that requires a key nobody supplied stops the flow here, naming it, before any browser opens.
+3. **Setup.** `given` [preconditions](/guides/preconditions) play, then an `as:` account signs in (its saved session is restored, or its `signIn` flow plays). The flow's timezone and network apply with its first step.
 4. **After.** `.finally` steps and every precondition's `undo` play whether the steps passed or failed. The first cleanup step puts the timezone and network back.
 
 Three things to notice:
@@ -66,7 +66,7 @@ Three things to notice:
 
 ## One step
 
-Every step, whatever kind of Block, goes through the same phases. The check you write decides where it can fail.
+Every step, whatever kind of [Block](/guides/pages#the-pieces-under-a-page), goes through the same phases. The check you write decides where it can fail.
 
 ```mermaid
 flowchart LR
@@ -95,11 +95,11 @@ flowchart LR
 | the top of a `.block.ts` or `.flow.ts` file | once, when the file is imported: it builds values, it plays nothing |
 | `do`, `expects`, `read`, `links` of a page | when a step uses them, so pages and Methods can import each other |
 | `engine.map(…)…` | builds the flow once; each step plays later |
-| `keys("ns")<…>({ field: () => … })` (a mem stub) | before the first step, for the keys nothing else supplied |
+| `keys("ns")<…>({ field: () => … })` (a [mem](/guides/data) stub) | before the first step, for the keys nothing else supplied |
 | `defineGivenBlock({ run, undo })` | `run` before the first step, `undo` at the very end |
 | `account(…, { signIn })` | the first time a flow needs it, then the saved session is restored until its `ttl` runs out |
 | a Method's `act` | in the step, once |
-| `verify` Traits | after `act`, retried |
+| `verify` [Traits](/guides/checks#built-in-traits) | after `act`, retried |
 | `expect: […]` | after `verify`, once, read-only |
 | `stubBefore` / `stub` / `stubOnError` | in `demo` only, around the step |
 | `.finally(…)` | after the last step, pass or fail |

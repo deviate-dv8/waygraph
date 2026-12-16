@@ -1,7 +1,7 @@
 # Accounts and sign-in
 
 ::: tip You need this when
-your app has a login and many flows start signed in. A site with no login doesn't need accounts.
+your app has a login and many [flows](/guides/flows) start signed in. A site with no login doesn't need accounts.
 :::
 
 An account is a person the app knows: a name, and the flow that signs them in. A flow that starts signed in says as whom:

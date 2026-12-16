@@ -1,14 +1,14 @@
 # Running flows
 
-A flow is plain TypeScript. Waygraph plays it in a few ways, and none of them changes the flow.
+A [flow](/guides/flows) is plain TypeScript. Waygraph plays it in a few ways, and none of them changes the flow.
 
 | Command | Does | Pick it when |
 |---|---|---|
-| `waygraph run <flow>` | plays one flow in one browser, headless; prints pass or fail | you are writing a flow, or want one result and a run log |
+| `waygraph run <flow>` | plays one flow in one browser, headless; prints pass or fail | you are writing a flow, or want one result and a [run log](/reference/run-log) |
 | `waygraph test` | plays every flow as a Playwright test: workers, retries, reports | CI, and "is everything still green?" |
 | `waygraph demo <flow>` | plays one flow step by step in a browser, with captions and a Next button | you want to watch it, show it to someone, or record a narrated video |
 | `waygraph studio` | opens your project in the browser: the pages, the flows, every run; plays a flow from a button | you want to see the whole project, or look at a failure |
-| `waygraph auto`, `waygraph pilot` | you (or an agent) pick Blocks by hand in a live browser | exploring an app, or driving it from an agent ([Agents](/guides/agents)) |
+| `waygraph auto`, `waygraph pilot` | you (or an agent) pick [Blocks](/guides/pages#the-pieces-under-a-page) by hand in a live browser | exploring an app, or driving it from an agent ([Agents](/guides/agents)) |
 | `waygraph try demo` | plays saucedemo.com in a temporary folder | looking, before you install anything |
 
 `waygraph check`, `map`, `list`, `info` and `typecheck` don't run flows. They read your project and warn about it.
@@ -108,7 +108,7 @@ waygraph run --steps 'Registry, Registry.do.fillSearch("MCH-0111")'
 waygraph demo --steps "Login, Login.do.fillUsername"
 ```
 
-The first name is the page to open, each later one a Method of a page, comma separated. It plays like a flow (a run log, a failure screenshot, an entry in Studio), and a name that isn't there says what the page has. `--as` starts signed in as an account.
+The first name is the page to open, each later one a Method of a page, comma separated. It plays like a flow (a run log, a failure screenshot, an entry in Studio), and a name that isn't there says what the page has. `--as` starts signed in as an [account](/guides/accounts).
 
 A one-off worth another go is kept outside the repo, and turned into a flow only when it earns one:
 

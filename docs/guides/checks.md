@@ -5,7 +5,7 @@ question it answers:
 
 | Question | Where it lives | True | Runs |
 |---|---|---|---|
-| **Did the step do what it says?** It arrived where `resolve` said; its action took effect. | the Block's `verify` | in every flow that uses the Block | after every run of the Block; never skipped |
+| **Did the step do what it says?** It arrived where `resolve` said; its action took effect. | the [Block](/guides/pages#the-pieces-under-a-page)'s `verify` | in every [flow](/guides/flows) that uses the Block | after every run of the Block; never skipped |
 | **Is this what the scenario expects?** The toast says *Archived*, the row reads *Down*. | `expect: [...]`: on the Block (what it promises everywhere) or on the step (what only this scenario expects) | in this scenario | right after the step's `verify`; `--no-expect` skips them |
 
 ```mermaid
@@ -34,7 +34,7 @@ graph TD
 | `Key.is(value)` | what the page's [read](./pages#what-it-shows-read) gives for that key (`Page.read.x.is(…)`) equals the value |
 | `Page.check(why, (read, mem) => boolean)` | a check on everything the page shows, typed: `Lines.check("only marked", ({ rows }) => rows.every(…))`. True or false, or `{ ok, saw }` to say what the page showed. The one primitive for a check a key can't say |
 
-An expected value can come from mem: `Trait.text("#code", (mem) => mem.get(MachineKeys.code))`.
+An expected value can come from [mem](/guides/data): `Trait.text("#code", (mem) => mem.get(MachineKeys.code))`.
 
 ## `verify`: the step's own checks
 
@@ -77,7 +77,7 @@ export const ExpectArchivedToastBlock = defineExpectBlock({
 ```
 
 **On the Block**, when every flow that uses it expects the same thing. A Block that can land in several places lists
-them per outcome, each list typed to its own Checkpoint:
+them per outcome, each list typed to its own [Checkpoint](/glossary#checkpoint):
 
 ```ts
 defineMethodBlock({

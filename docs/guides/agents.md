@@ -1,6 +1,6 @@
 # Agents and exploring
 
-Your Blocks are also a menu. `waygraph auto` lets a person pick the next Block by hand; a **session** lets a coding
+Your [Blocks](/guides/pages#the-pieces-under-a-page) are also a menu. `waygraph auto` lets a person pick the next Block by hand; a **session** lets a coding
 agent do the same, one JSON call at a time, using only Blocks you have already checked.
 
 ```mermaid
@@ -18,11 +18,11 @@ graph LR
 |---|---|
 | a menu in the terminal | `npx waygraph auto --cli` |
 | the same menu as a panel in the browser | `npx waygraph auto` |
-| find a route from one Checkpoint to another, then play it | `npx waygraph auto --blocks LoginPage OrderComplete` |
+| find a route from one [Checkpoint](/glossary#checkpoint) to another, then play it | `npx waygraph auto --blocks LoginPage OrderComplete` |
 | try it on Sauce Demo, nothing written to your folder | `npx waygraph try auto` · `npx waygraph try auto:cli` |
 
 The menu has **Methods** for this page, **Also on this page** (one row per item a Method lists in its `instanceOptions`, plus Add all /
-Remove all), **Navigate** and **Go back**. Keys a Block needs come from `--data`, else the project's mem stubs.
+Remove all), **Navigate** and **Go back**. Keys a Block needs come from `--data`, else the project's [mem stubs](/guides/data#stubs).
 
 ## For an agent: a session
 

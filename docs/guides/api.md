@@ -7,7 +7,7 @@ that is only pages doesn't need it.
 
 ## Call the API in a flow
 
-An API Block makes an HTTP request with no page, and lands on a Checkpoint (a page's name) like any step. It uses the browser's cookies, so a flow
+An [API Block](/guides/pages#the-pieces-under-a-page) makes an HTTP request with no page, and lands on a Checkpoint (a page's name) like any step. It uses the browser's cookies, so a flow
 that is signed in is signed in for the call too:
 
 ```ts
@@ -28,7 +28,7 @@ export const CheckOrderCreated = defineApiBlock({
 engine.map({ as: StandardUser }).gotoPage(Cart).method(CheckOrderCreated);
 ```
 
-An API Block with one `to` needs no `resolve`. Put API Blocks in `src/map/(main)/(api)/<resource>/`. To make data before a flow
+An API Block with one `to` needs no `resolve`. Put API Blocks in `src/map/(main)/(api)/<resource>/`. To make data before a [flow](/guides/flows)
 instead of in it, use a [precondition](/guides/preconditions) (a Given Block can call any API, and has an `undo`).
 
 ## What a page asked for
@@ -40,7 +40,7 @@ masked. Calls to other sites are counted and left out.
 
 - The calls fold like the todos: a few start open, many start folded under a header that says how many and how many failed. Click the header to open or fold them (the choice holds for the next steps). Past four calls the list has a **filter** (text, and a *failed* toggle). Folded, the card keeps to a third of the screen; opened, it grows upward over the page rather than squeezing the caption or the step panel, and the list scrolls.
 - Hide it for a flow with `map({ overlay: { calls: false } })`, or for every demo with `demo.overlay.calls: false` in the config.
-- The same calls are in the run log (`step:call`), and in [Studio](/guides/studio) on each run step and on a page's panel.
+- The same calls are in the [run log](/reference/run-log) (`step:call`), and in [Studio](/guides/studio) on each run step and on a page's panel.
 
 ## Name and judge calls
 

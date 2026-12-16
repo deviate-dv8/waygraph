@@ -1,7 +1,7 @@
 # Pages
 
 A page is one object that says how to open a page of your app, what it shows and what you can do there. You write it once,
-and every flow that visits the page uses it.
+and every [flow](/guides/flows) that visits the page uses it.
 
 ```ts
 // src/map/(main)/(app_base)/home/_page.block.ts
@@ -31,7 +31,7 @@ export const HomePage = definePageBlock({
 |---|---|
 | `name` | what runs and errors call it |
 | `checkpoint` | the page's name; flows, the map and Studio use it |
-| `url` | how it opens (a path, or a function of mem). A `click` instead opens it by clicking something that is already on the page |
+| `url` | how it opens (a path, or a function of [mem](/guides/data)). A `click` instead opens it by clicking something that is already on the page |
 | `verify` | what must be true when you arrive: the page is really there |
 | `read` | what the page shows, as typed data |
 | `do` | what you can do there |
@@ -57,7 +57,7 @@ A flow imports the page, not its parts: `HomePage`, `HomePage.do.addItem`, `Home
 A read takes the page as it is and never waits; the checks are what wait. Each field is one round trip, however many rows it has.
 A field the page doesn't show is missing, and a check on it says so.
 
-The same data is in the run log after every step, in Studio, and in a live [Pilot](/guides/agents) session, so an agent
+The same data is in the [run log](/reference/run-log) after every step, in Studio, and in a live [Pilot](/guides/agents) session, so an agent
 doesn't parse the DOM.
 
 ## What you can do: `do`

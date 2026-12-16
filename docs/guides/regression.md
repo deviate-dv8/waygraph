@@ -1,7 +1,7 @@
 # Regression and parallel runs
 
 ::: tip You need this when
-you run many flows and some can't pass on a shared environment (they need an empty database), or the run is too slow and you have
+you run many [flows](/guides/flows) and some can't pass on a shared environment (they need an empty database), or the run is too slow and you have
 several copies of the app to spread it over. A small project plays everything with `waygraph test` and stops here.
 :::
 
@@ -63,7 +63,7 @@ labels: [
 - Flows that wait for nothing, and siblings, play in parallel. Over several environments a free one claims the next flow whose
   turn has come.
 - `waygraph check` names a label that waits for one that doesn't exist, a loop between labels, and `a/b` without `a`.
-- Waiting is about order only: each flow is its own process and mem isn't shared. A flow that needs what another made uses a
+- Waiting is about order only: each flow is its own process and [mem](/guides/data) isn't shared. A flow that needs what another made uses a
   [precondition](/guides/preconditions).
 
 ## Leave flows out of the full run
@@ -88,7 +88,7 @@ waygraph test --label empty-db
 waygraph test --all                   # everything
 ```
 
-`--include` keeps only flows with one of its labels, then `--exclude` drops flows with one of its. A flow a label leaves out is marked in `waygraph list`, the manifest and Studio.
+`--include` keeps only flows with one of its labels, then `--exclude` drops flows with one of its. A flow a label leaves out is marked in `waygraph list`, the manifest and [Studio](/guides/studio).
 
 ## See the plan first
 
@@ -99,7 +99,7 @@ waygraph test --plan --label checkout # for a group
 waygraph test --plan --json           # the same as data
 ```
 
-It lays the flows over the workers (or the environments of a `baseUrl` list) the way the run would, sized by each flow's last time, and says for each flow what it follows (a label's `after`), the account it signs in as, the preconditions it is given, and any data nobody supplies: a flow that would be skipped for it. Studio draws the same lanes, planned and then as they happened ([Sequence](./studio#sequence)).
+It lays the flows over the workers (or the environments of a `baseUrl` list) the way the run would, sized by each flow's last time, and says for each flow what it follows (a label's `after`), the [account](/guides/accounts) it signs in as, the preconditions it is given, and any data nobody supplies: a flow that would be skipped for it. Studio draws the same lanes, planned and then as they happened ([Sequence](./studio#sequence)).
 
 ## Parallel over environments
 
@@ -122,7 +122,7 @@ waygraph run --label showcase --video      # recorded runs, four at once
 waygraph test --base-url http://env-b:3000
 ```
 
-- **A string behaves as it always did.** With a list, `run`, `demo`, Pilot and Studio use the first.
+- **A string behaves as it always did.** With a list, `run`, `demo`, [Pilot](/guides/agents) and Studio use the first.
 - **A free environment takes the next flow.** An environment plays one flow at a time, and the moment it finishes it claims the
   next one it may play, longest first (by how long each took last time). A slow flow never leaves the others idle.
 - **Pin a flow** to one environment: `map({ baseUrl: "http://env-d:3000" })`. It runs only there; on its own it goes there instead
@@ -130,7 +130,7 @@ waygraph test --base-url http://env-b:3000
   reserved: only pinned flows go there, and the exclusive one runs alone.
 - **An `exclusive` flow with no pin** plays alone in the whole pool, after everything else.
 - **`--base-url`** beats the list and any pin.
-- Each environment keeps its own saved sessions, `test-results-<host>` and `playwright-report-<host>`, and the run log names the host.
+- Each environment keeps its own saved sessions, `test-results-<host>` and `playwright-report-<host>`, and the [run log](/reference/run-log) names the host.
   In `waygraph test`, a flow another environment took shows as skipped ("played by another environment") in the report of the one that missed it.
 - `webServer` starts the single address it names; over a list, name your running copies instead.
 

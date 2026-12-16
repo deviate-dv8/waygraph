@@ -1,7 +1,7 @@
 # Demo and recording
 
 ::: tip You need this when
-you want to show a flow to a person (a stakeholder, a QA lead), record it as a video, or narrate it. Tests don't need it.
+you want to show a [flow](/guides/flows) to a person (a stakeholder, a QA lead), record it as a video, or narrate it. Tests don't need it.
 :::
 
 `waygraph demo` plays a flow one step at a time in a browser, with a panel that says what's next, rings around what each step

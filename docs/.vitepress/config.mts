@@ -64,6 +64,7 @@ export default withMermaid(defineConfig({
             { text: "Do I need this?", link: "/need-this" },
             { text: "Page object model", link: "/page-objects" },
             { text: "Worked example", link: "/saucedemo/" },
+            { text: "Glossary", link: "/glossary" },
           ],
         },
         {

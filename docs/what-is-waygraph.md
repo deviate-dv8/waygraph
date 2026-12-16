@@ -22,7 +22,7 @@ A QA who doesn't write code can follow it, and it fails with a message in the sa
 ## What you get
 
 - **Flows that read like the scenario.** The selectors, waits and plumbing live in the page, not in the test.
-- **TypeScript on your pages.** A flow can't jump from the login page to a page you can only reach after signing in. What a
+- **TypeScript on your pages.** A [flow](/guides/flows) can't jump from the login page to a page you can only reach after signing in. What a
   page shows is typed: `Menu.read.cartCount` is a number.
 - **One way to run it every way.** The same flow runs headless (`run`), as a Playwright test (`test`), as a narrated
   step-by-step demo (`demo`) and with a video (`--video`). [Running flows](/guides/running) says which to use when.
@@ -38,7 +38,7 @@ things are:
 - Selectors live in the page's `_sel.ts`, not in tests.
 - One action per Method: fill, click, submit are separate.
 - A step's own check (`verify`) is separate from what the scenario expects (`expect`).
-- Test data is named (a mem key), never hidden in a function.
+- Test data is named (a [mem](/guides/data) key), never hidden in a function.
 
 [Project layout](/guides/project) lists them with the reason for each, and what enforces it.
 

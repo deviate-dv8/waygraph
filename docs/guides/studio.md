@@ -1,6 +1,6 @@
 # Waygraph Studio
 
-Your project in the browser: its pages and the moves between them, its flows step by step, its runs, and a button to play any flow.
+Your project in the browser: its pages and the moves between them, its [flows](/guides/flows) step by step, its runs, and a button to play any flow.
 
 ![The Sauce Demo example's map: the menu layout and the site above, each page by its address, the moves between them](/studio/map.jpg)
 
@@ -19,26 +19,26 @@ playing. Studio needs Node 24 or newer, like waygraph, and nothing else to insta
 
 Studio reads and plays; it never changes your files. The map and flows come from [`waygraph manifest`](../reference/run-log#the-manifest),
 the runs from `.waygraph/runs/`, and **Run** and **Demo** start the project's own `waygraph run` and `waygraph demo`, so a run from
-Studio writes the same run log as one from a terminal.
+Studio writes the same [run log](/reference/run-log) as one from a terminal.
 
 ## The map
 
 The project as a site map: each site at the top (your base URL's host, and any other site a page names), its pages below by address.
 
-- **Arrows** are the moves between pages, labelled with the Blocks that make them (Nav blue, Method grey, API green).
+- **Arrows** are the moves between pages, labelled with the [Blocks](/guides/pages#the-pieces-under-a-page) that make them (Nav blue, Method grey, API green).
 - **A page's box** shows its newest screenshot, its address, how many flows pass through it and how many failed, and what it shows.
 - **A layout** is a dashed halo behind the pages it covers, with its links as chips.
 - **A live session** (`waygraph pilot start`, `waygraph auto`): the page the browser is on says **you are here** and follows it.
 
 Find a page, flow or Block with the button at the top, `/`, or Ctrl/Cmd-K. The bottom bar holds the legend, the switch between
-left-to-right and top-down, and, when the project has [accounts](./accounts), **As planner**: the map as one account sees it,
+left-to-right and top-down, and, when the project has [accounts](./accounts), **As planner**: the map as one [account](/guides/accounts) sees it,
 with the pages it can't open and the Blocks it isn't given left out.
 
 ![The legend: shapes, lines, the Blocks on a line, and what's in a page's box](/studio/map-legend.jpg)
 
 Click a page for everything about it: its screenshot, what it shows, how to arrive, what you can do there, what is expected, the
 selectors its Blocks read, the calls its newest runs made (with the findings `waygraph check --network` would give), and the flows
-that touch it, failing first. A page a negative flow is refused from shows **refused:** with the Traits that say how the app turns
+that touch it, failing first. A page a negative flow is refused from shows **refused:** with the [Traits](/guides/checks#built-in-traits) that say how the app turns
 the account away.
 
 ![InventoryPage's panel: what it shows, what you can do there, the ways in, and more](/studio/map-page.jpg)
@@ -56,7 +56,7 @@ by a step.
 ![The flows of Sauce Demo, by folder](/studio/flows.jpg)
 
 Open one for its steps on a canvas, each with what it expects, and its recent runs. A flow with [panes](./split-view) shows one lane
-per pane. Its side panel has **Meta** (title, labels, ticket, owner, video key, settings, the preconditions it is given, and why
+per [pane](/guides/split-view#panes). Its side panel has **Meta** (title, [labels](/guides/regression#labels), ticket, owner, video key, settings, the preconditions it is given, and why
 a label's `regression: false` ([Regression](./regression)) leaves it out) and **Code**. A flow that needs values has a **Data it is played with** form above
 the Run button; it is sent in the environment, so a password never shows in the run's command.
 
@@ -87,7 +87,7 @@ shows it in its own column. A run of one flow shows **Flow code** in a draggable
 
 ![A passing checkout, step by step: each step's time, address and the pages it went between](/studio/run.jpg)
 
-A failed step opens with a picture of the page as the step left it (kept with the run), what its check wanted, what it saw, and the mem the run was given. A run that failed before any step shows its error on the canvas and on its card:
+A failed step opens with a picture of the page as the step left it (kept with the run), what its check wanted, what it saw, and the [mem](/guides/data) the run was given. A run that failed before any step shows its error on the canvas and on its card:
 
 ![A run that failed on purpose: the menu isn't on the login page, and the check says so before clicking](/studio/run-failed.jpg)
 

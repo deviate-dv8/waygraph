@@ -63,7 +63,7 @@ segment. A page that `covers` its children is the shell of every page under its 
 
 ## Generate
 
-`waygraph gen` writes files from the convention, so every page, Method and flow starts the same shape, whoever writes it. It never
+`waygraph gen` writes files from the convention, so every page, Method and [flow](/guides/flows) starts the same shape, whoever writes it. It never
 overwrites a file, and ends by writing the page names so what it made completes.
 
 ```sh
@@ -96,8 +96,8 @@ If you have used Next.js, Nuxt or SvelteKit, you already know the idea: the fold
 | a folder under `app/` or `pages/` is a route | a folder under `src/map/` is a page's address (`/platform/equipment` is `platform/equipment/`) |
 | `(group)` folders organise without changing the URL (Next's route groups) | `(main)`, `(app_base)`, `(api)`, `(external)` organise without changing an address |
 | a special file name has a fixed role (`page.tsx`, `layout.tsx`, `+page.svelte`) | `_page.block.ts`, `_sel.ts`, `_methods/`, `_read` have fixed roles in a page's folder |
-| a layout wraps every page under its folder | a page marked `covers: "children"` wraps the pages beneath it: its links, reads and interrupts apply to all of them |
-| nothing registers a route by hand; the framework finds files | nothing registers a flow, page, stub or account; the tools find them by name and folder |
+| a [layout](/guides/layouts) wraps every page under its folder | a page marked `covers: "children"` wraps the pages beneath it: its links, reads and [interrupts](/guides/layouts#interrupts-what-appears-and-gets-in-the-way) apply to all of them |
+| nothing registers a route by hand; the framework finds files | nothing registers a flow, page, stub or [account](/guides/accounts); the tools find them by name and folder |
 | `~/` or `@/` aliases for imports | `#config/`, `#map/`, `#states/` |
 
 The result is the same as there: fewer decisions, no registry file to keep in sync, and a new teammate (or an agent) who knows where to look in a project they have never seen. The rules below are the opinions, each with why and what holds you to it.
@@ -105,18 +105,18 @@ The result is the same as there: fewer decisions, no registry file to keep in sy
 | Opinion | Why | What holds you to it |
 |---|---|---|
 | **Folders under `src/map/` are the app's addresses.** `/platform/equipment` lives in `map/(main)/(app_base)/platform/equipment/`; `(group)` folders only organise. | The tree is the site map: nothing to keep in sync, and anyone who knows the app's URLs finds the page. | `waygraph map` fails on a folder that doesn't match its page's address |
-| **A Checkpoint is a page**, a place with its own address. An item in the cart is what the page shows, not another Checkpoint. | Fewer, truer Checkpoints; flows check the state with `Key.is` | `waygraph check` names a Checkpoint that is a state of a page |
-| **Every page has a `read`.** | Runs, agents, tests and Waygraph Studio read the page as data, not by parsing the DOM | `waygraph check` lists the pages with no `read` |
-| **One action per Block, its selectors in `_sel.ts`.** | One Block, reused by every flow that needs it; a changed selector is changed once | `waygraph check`: a fill and a click in one Block, several inputs in one Block, an inline selector when a `_sel.ts` is there |
+| **A Checkpoint is a page**, a place with its own address. An item in the cart is what the page shows, not another [Checkpoint](/glossary#checkpoint). | Fewer, truer Checkpoints; flows check the state with `Key.is` | `waygraph check` names a Checkpoint that is a state of a page |
+| **Every page has a `read`.** | Runs, agents, tests and [Waygraph Studio](/guides/studio) read the page as data, not by parsing the DOM | `waygraph check` lists the pages with no `read` |
+| **One action per Block, its selectors in `_sel.ts`.** | One [Block](/guides/pages#the-pieces-under-a-page), reused by every flow that needs it; a changed selector is changed once | `waygraph check`: a fill and a click in one Block, several inputs in one Block, an inline selector when a `_sel.ts` is there |
 | **Navigation happens in Navs.** | The map knows every way between pages; a Method that navigates is a hidden edge | `waygraph check` warns on `page.goto` outside a Nav |
 | **What every page shares is a layout**, in the folder of the pages it wraps. Never the same Nav on each page, never a list of pages on a Nav. | Declared once, where front-end developers look for it | a layout link from a page it doesn't cover fails before clicking |
 | **Who sees what is `for: [accounts]`**, on the link, the Method or the page. | Access is written beside what it's about, and tested without a test | `waygraph test --flows` adds each account's access test; `waygraph check` flags a flow as an account using what it isn't given |
 | **A flow that starts signed in runs `as` an account.** Never a login copied into each flow, never cookies by hand. | One sign-in, kept and reused across flows and workers | the account's session is kept for you; a hand-saved session has no reason to exist |
 | **A flow imports pages, not Blocks**: `Page`, `Page.do.x`, `Page.expects.y`. Imports use `#config/`, `#map/`, `#states/`. | A flow reads like the scenario; no `../../..` | TypeScript: a step must start where the last one ended |
 | **`verify` is the Block's own check; `expect` is the scenario's.** Expectations only read. | A Block is true wherever it's used; a scenario says what it expects in one place | `waygraph check`: an arrival check in an Expect Block, an outcome in a Method's verify, an expectation that acts |
-| **Flows are the tests**: a folder per page (mirroring `src/map/`), one file per outcome, exported as `<page><Outcome>Flow`; stories across pages in a `(group)`; groups of flows are labels in the config. | A page's folder shows every way through it; nothing to write twice; `--label auth` runs a feature | `waygraph test --flows` runs every exported flow; `waygraph check` warns about a label that covers no flow |
-| **Data is named, never hidden**: a mem key per value, a mem stub for fake ones, `unique` for what must be new each run. | A run says what it was given and replays with it | `waygraph check` warns when a Block that creates something gets the same data every run |
-| **No fixed waits, no retry loops, no hand-built demo UI.** | Traits already retry; the demo already narrates | `waygraph check`: a retry loop by hand, hand-written overlay UI |
+| **Flows are the tests**: a folder per page (mirroring `src/map/`), one file per outcome, exported as `<page><Outcome>Flow`; stories across pages in a `(group)`; groups of flows are [labels](/guides/regression#labels) in the config. | A page's folder shows every way through it; nothing to write twice; `--label auth` runs a feature | `waygraph test --flows` runs every exported flow; `waygraph check` warns about a label that covers no flow |
+| **Data is named, never hidden**: a mem key per value, a [mem stub](/guides/data#stubs) for fake ones, `unique` for what must be new each run. | A run says what it was given and replays with it | `waygraph check` warns when a Block that creates something gets the same data every run |
+| **No fixed waits, no retry loops, no hand-built demo UI.** | [Traits](/guides/checks#built-in-traits) already retry; the demo already narrates | `waygraph check`: a retry loop by hand, hand-written overlay UI |
 | **Nothing is imported for its side effect.** | The tools load Blocks, pages, stubs, accounts and layouts themselves | the tools find them by name and folder |
 
 `waygraph check` only warns; `waygraph map` and TypeScript fail. In CI run all three ([Testing](./running#in-ci)).
@@ -151,7 +151,7 @@ import { TopBar } from "#map/(main)/(app_base)/_page.block";
 | `flows/auth/login/wrong-password.flow.ts` | the same page, another outcome | `loginWrongPasswordFlow` |
 | `flows/(user-stories)/checkout.flow.ts` | a story across pages | `checkoutFlow` |
 
-A page's folder shows every way a user can go through that page; the manifest and Waygraph Studio read the use case from
+A page's folder shows every way a user can go through that page; the [manifest](/reference/run-log#the-manifest) and Waygraph Studio read the use case from
 the path (the page, then the outcome).
 
 Groups of flows are labels in the config. A label is a name, or an object that also picks flows by folder or by export:
@@ -186,7 +186,7 @@ labels: [
 | say what a page shows | its `read` ([What a page shows](./pages#what-it-shows-read)) |
 | sign in as someone | an account in `src/accounts/`, then `map({ as: Planner })` ([Flows](./flows#accounts)) |
 | string steps together | a file in `src/flows/<page>/`, named for its outcome ([Flows](./flows)) |
-| give a flow data | a mem key, with its fake value if it wants one, in `src/states/*.mem-keys.ts` ([Data](./data)) |
+| give a flow data | a [mem](/guides/data) key, with its fake value if it wants one, in `src/states/*.mem-keys.ts` ([Data](./data)) |
 | run a feature's flows | a label in the config, then `waygraph test --label <it>` ([Testing](./regression)) |
 | see all of it | `waygraph studio` ([Waygraph Studio](./studio)) |
 | keep folders honest | `waygraph map` |

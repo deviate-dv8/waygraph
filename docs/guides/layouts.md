@@ -5,7 +5,7 @@ several pages share UI (a sidebar, a top bar, a cookie banner), or different peo
 :::
 
 Most apps wrap their pages in shared UI: a sidebar, a top bar, a user menu, a cookie banner. Waygraph has no separate
-layout kind for it. A Page Block can **cover** other pages, as a superstate does in a statechart: what it declares is valid
+layout kind for it. A [Page Block](/guides/pages#the-pieces-under-a-page) can **cover** other pages, as a superstate does in a statechart: what it declares is valid
 on every page it covers, and the map draws it as one box around them.
 
 ```mermaid
@@ -58,9 +58,9 @@ export const Dashboard = definePageBlock({
   pages wherever they live (saucedemo's burger menu is on every page but the login page, which shares its folder).
 - A shell with no page of its own leaves out `checkpoint`: `definePageBlock({ name: "menu", covers: [...], links })`.
 - `opens: Sel.menuButton` is the button of a menu that hides its links: a link clicks it first when it isn't in the window.
-- `read` is read on every covered page; its keys are `Dashboard.read.user`, `readAs` names it in the run log.
+- `read` is read on every covered page; its keys are `Dashboard.read.user`, `readAs` names it in the [run log](/reference/run-log).
 
-A link type-checks from any page. When it runs, it checks first that the page the flow is on is one the shell covers, and
+A link type-checks from any page. When it runs, it checks first that the page the [flow](/guides/flows) is on is one the shell covers, and
 fails before clicking, naming both:
 
 ```
@@ -115,9 +115,9 @@ export const AddMachineBlock = defineMethodBlock({
 });
 ```
 
-- `waygraph test --flows` adds one **access test** per account (`access › planner`, tagged `@access @planner`): signed
+- `waygraph test --flows` adds one **access test** per [account](/guides/accounts) (`access › planner`, tagged `@access @planner`): signed
   in as it, each layout shows exactly the links it's given, and each page it isn't given doesn't open. 
-- **Say how a page refuses.** A page given to some accounts says what the app shows the others, as Traits:
+- **Say how a page refuses.** A page given to some accounts says what the app shows the others, as [Traits](/guides/checks#built-in-traits):
   `definePageBlock({ for: [Admin], refused: [Trait.url({ pathname: "/403" })] })` (a redirect, a message, content that must be
   gone: `Trait.absent`, or your own Trait). The access test then asserts that refusal on the screen instead of assuming one
   because the page didn't open: a page that renders for the wrong account, or refuses some other way, fails it. Without
@@ -125,7 +125,7 @@ export const AddMachineBlock = defineMethodBlock({
   A flow that tries it on purpose is [`.refused()`](#refused-a-negative-case).
 - `waygraph check` flags a flow that runs as an account (`map({ as })`) and uses a link, Method or page that account
   isn't given.
-- Waygraph Studio draws a shell once, with a line to each page its links lead to, and can show the map as one account sees
+- [Waygraph Studio](/guides/studio) draws a shell once, with a line to each page its links lead to, and can show the map as one account sees
   it. See [Waygraph Studio](./studio).
 
 ## In a page or in a shell?

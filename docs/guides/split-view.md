@@ -1,7 +1,7 @@
 # Split view
 
 ::: tip You need this when
-a scenario has two sides at once: a planner requests and an admin approves, one person sends and another receives. You don't need it for a flow with one person.
+a scenario has two sides at once: a planner requests and an admin approves, one person sends and another receives. You don't need it for a [flow](/guides/flows) with one person.
 :::
 
 Some scenarios have two sides: a planner requests a repair and an admin approves it, one person sends a message and
@@ -34,20 +34,20 @@ person, its own device.
 
 | A pane's option | Means |
 |---|---|
-| `as: Planner` | signed in as that account before its first step (the kept session, as `map({ as })` does) |
-| `device: "mobile"` | it plays on that device: its size, its phone layout, touch |
+| `as: Planner` | signed in as that [account](/guides/accounts) before its first step (the kept session, as `map({ as })` does) |
+| `device: "mobile"` | it plays on that device: its size, its phone [layout](/guides/layouts), touch |
 | `with: AppPane` | another page in the `app` pane's context: the same person, a second tab (the app and the mail catcher) |
 | `baseUrl: "https://staging.example.com"` | its relative addresses are on another site |
 
 `.in(pane)` says which pane the next steps act in, until the next `.in()`; a flow with panes names one before its first
 step. Each pane keeps its own page: TypeScript checks every step against where **its** pane is, so back in the planner's
-pane the next step starts where the planner left off. Blocks don't change: a Block acts on a page, and the flow says
+pane the next step starts where the planner left off. [Blocks](/guides/pages#the-pieces-under-a-page) don't change: a Block acts on a page, and the flow says
 which.
 
-Panes share the flow's mem, so what one side makes the other reads (a request id, a message). Switching to a pane puts
+Panes share the flow's [mem](/guides/data), so what one side makes the other reads (a request id, a message). Switching to a pane puts
 its account's own data back (`account({ mem })`): each side reads its own person.
 
-A failure names its pane: `approve (in admin, as admin): check "…" didn't pass`. The run log says each step's pane.
+A failure names its pane: `approve (in admin, as admin): check "…" didn't pass`. The [run log](/reference/run-log) says each step's pane.
 
 ## One screen, then two, then one
 

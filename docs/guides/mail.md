@@ -1,6 +1,6 @@
 # Mail
 
-A signup confirmation, a password reset, a magic link: the flow has to read an email. In waygraph that's more Blocks,
+A signup confirmation, a password reset, a magic link: the flow has to read an email. In waygraph that's more [Blocks](/guides/pages#the-pieces-under-a-page),
 pointed at a mail catcher's own web page (Mailpit, MailHog, MailDev). No mail API client, no new engine code.
 
 ```mermaid
@@ -13,12 +13,12 @@ graph LR
   O -->|the home page opens the link in mem| V[Home]
 ```
 
-The scaffold ships it: `src/map/(external)/mailpit/`, the flow `src/flows/(user-stories)/email-verification.flow.ts`,
+The scaffold ships it: `src/map/(external)/mailpit/`, the [flow](/guides/flows) `src/flows/(user-stories)/email-verification.flow.ts`,
 and `tests/mail-verify.spec.ts`, which starts a throwaway Mailpit in Docker.
 
 ## The pages
 
-| Page | Holds | Reads from mem |
+| Page | Holds | Reads from [mem](/guides/data) |
 |---|---|---|
 | `page-mailpit-inbox` (`MailpitInbox`, opens `WAYGRAPH_MAIL_URL`, default `http://127.0.0.1:8025`) | `expects.emailReceived`: a message for the recipient arrived (opens nothing), and the Method `openMessage`: opens that recipient's newest message | `mailpit.expectedRecipient` |
 | `page-mailpit-message` (`MailpitMessageOpen`, from the inbox) | `expects.emailContent`: the body says what it should, and the Method `extractEmailLink`: reads the matching link into mem | `mailpit.expectedEmailContent`, `mailpit.expectedLinkPattern` |
