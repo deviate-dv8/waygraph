@@ -146,6 +146,12 @@ engine.map({ network: { throttle: "slow-3g" } });
 engine.map({ network: { faults: [{ url: "**/api/orders", status: 503 }] } });
 ```
 
+### Why on the flow, and not in the Playwright config
+
+- **Time zone.** Playwright's config has `use.timezoneId`, and it still works. It applies to every test in the project, though. One project mixes flows: most run in the normal zone on a normal network, one tests Tokyo time, one tests that checkout survives a 503 on `/api/orders`. A project-wide setting can't say that.
+- **Throttling and faults.** Playwright has no config option for these, because they aren't browser settings: they need Chrome DevTools or request interception. `map({ network })` does that work for the flow, and puts it back when the flow ends.
+- **A default for the project.** Set it in the config's `playwright` block, `playwright: { use: { timezoneId: "Europe/Berlin" } }`. A flow's `map({ timezone })` overrides it for that flow, and the default is back for the next one.
+
 ## In a spec of your own
 
 A flow can run from a Playwright test; the test's `context` and `page` are the flow's:
