@@ -27,6 +27,35 @@ export const approvalFlow = engine
 
 > The planner requests a repair. The admin approves it. Back with the planner, the machine reads Approved.
 
+## How it differs from a base run
+
+A base run has one browser page: every step acts on it, one after another. A flow with panes has one page per person, each its own browser context (its own cookies, its own signed-in account). The steps are still written, and played, in one order; `.in(pane)` says which page a step acts on.
+
+```mermaid
+flowchart LR
+  subgraph base["A base run: one page"]
+    direction LR
+    b1["open Registry"] --> b2["request repair"] --> b3["open Requests"] --> b4["approve"] --> b5["read the status"]
+  end
+```
+
+```mermaid
+flowchart LR
+  subgraph planner["planner pane: its own page, signed in as Planner"]
+    direction LR
+    p1["open Registry"] --> p2["request repair"]
+    p3["read the status: Approved"]
+  end
+  subgraph admin["admin pane: its own page, signed in as Admin"]
+    direction LR
+    a1["open Requests"] --> a2["approve"]
+  end
+  p2 -- "1st, then" --> a1
+  a2 -- "2nd, then" --> p3
+```
+
+Both panes see the same app, so what one does shows up on the other (the request the planner made is the one the admin approves). Mem is shared, but each person keeps their own states and their own cookies.
+
 ## Panes
 
 `map({ panes: [...] })` names the flow's panes, each declared once with `pane(name, options)` and used as a value: `.in(PlannerPane)`, `.close(AdminPane)`, `with: AppPane`: found and renamed everywhere at once, shared between flows. Each is a page in its own browser context: its own cookies, its own signed-in
