@@ -3,7 +3,7 @@ import { dirname, resolve } from "node:path";
 import { buildManifest } from "../../manifest/manifest.js";
 import { configAsJson, configFileOf, loadWaygraphConfig, resolveBaseUrl, resolveBaseUrls } from "../../runtime/waygraph-config.js";
 import { normalizeLabels } from "../../manifest/labels.js";
-import { chooseSet, regressionSets } from "../../manifest/regression.js";
+import { chooseSet } from "../../manifest/regression.js";
 import { existsSync } from "node:fs";
 import { envMode } from "../../runtime/env-file.js";
 import { parseCommand } from "../args.js";
@@ -17,7 +17,7 @@ export async function manifestCase(args: string[]): Promise<void> {
   const file = configFileOf(proj);
   const loaded = await loadWaygraphConfig(proj);
   const config = file ? { file, values: configAsJson(loaded) } : undefined;
-  const manifest = await buildManifest(proj, { baseUrl: await resolveBaseUrl(proj), config, labels: normalizeLabels(loaded?.labels), labelSpecs: loaded?.labels, regression: chooseSet(loaded?.regression), regressions: regressionSets(loaded?.regression), baseUrls: await resolveBaseUrls(proj), ...(await envInfo(proj)) });
+  const manifest = await buildManifest(proj, { baseUrl: await resolveBaseUrl(proj), config, labels: normalizeLabels(loaded?.labels), labelSpecs: loaded?.labels, regression: chooseSet(loaded?.labels), regressions: ((set) => (set ? { default: set } : undefined))(chooseSet(loaded?.labels)), baseUrls: await resolveBaseUrls(proj), ...(await envInfo(proj)) });
   const json = JSON.stringify(manifest, null, 2) + "\n";
   if (!out) {
     process.stdout.write(json);

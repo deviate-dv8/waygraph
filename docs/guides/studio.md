@@ -57,7 +57,7 @@ by a step.
 
 Open one for its steps on a canvas, each with what it expects, and its recent runs. A flow with [panes](./split-view) shows one lane
 per pane. Its side panel has **Meta** (title, labels, ticket, owner, video key, settings, the preconditions it is given, and why
-a [regression set](./regression) leaves it out) and **Code**. A flow that needs values has a **Data it is played with** form above
+a label's `regression: false` ([Regression](./regression)) leaves it out) and **Code**. A flow that needs values has a **Data it is played with** form above
 the Run button; it is sent in the environment, so a password never shows in the run's command.
 
 ![checkoutFlow: nine steps, and its newest run](/studio/flow.jpg)
@@ -122,7 +122,7 @@ paste into a Block file. See [API calls](./api).
 
 The project's waygraph commands as buttons, run with its own waygraph, one at a time, with their output. Commands that change files
 ask first. Above them, an **overview** says what `waygraph info` does: the base URL and where it came from, the counts, every
-**label** and how many flows carry it, each **regression set** with the flows it leaves out and why, and each **account** with its
+**label** and how many flows carry it, what the full run **leaves out** (the labels with `regression: false`) and why, and each **account** with its
 `ttl` and `stillIn` Traits. Below, the [config](../reference/config) as it resolves.
 
 ![The Project page: commands by group, and the config](/studio/project.jpg)

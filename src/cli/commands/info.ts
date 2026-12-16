@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { createRequire } from "node:module";
 import { labelDeps, labelDescriptions, normalizeLabels } from "../../manifest/labels.js";
 import { buildManifest } from "../../manifest/manifest.js";
-import { chooseSet, leftOutOf, regressionSets } from "../../manifest/regression.js";
+import { chooseSet, leftOutLabels, leftOutOf } from "../../manifest/regression.js";
 import { envMode } from "../../runtime/env-file.js";
 import { configAsJson, configFileOf, loadWaygraphConfig, resolveBaseUrl, resolveBaseUrls } from "../../runtime/waygraph-config.js";
 import { envString } from "../../engine/env.js";
@@ -42,11 +42,11 @@ export async function infoCase(args: string[]): Promise<void> {
   const file = configFileOf(proj);
   const baseUrl = await resolveBaseUrl(proj);
   const baseFrom = envString("WAYGRAPH_BASE_URL") ? "WAYGRAPH_BASE_URL" : loaded?.baseUrl ? "the config" : undefined;
-  const set = chooseSet(loaded?.regression);
-  const manifest = await buildManifest(proj, { baseUrl, ...(file ? { config: { file, values: configAsJson(loaded) } } : {}), labels: normalizeLabels(loaded?.labels), regression: set });
+  const set = chooseSet(loaded?.labels);
+  const manifest = await buildManifest(proj, { baseUrl, ...(file ? { config: { file, values: configAsJson(loaded) } } : {}), labels: normalizeLabels(loaded?.labels), labelSpecs: loaded?.labels, regression: set, regressions: set ? { default: set } : undefined });
   const mode = envMode();
   const envFiles = [".env", ".env.local", `.env.${mode}`, `.env.${mode}.local`].filter((name) => existsSync(join(proj, name)));
-  const sets = regressionSets(loaded?.regression);
+  const leftOutBy = leftOutLabels(loaded?.labels);
   const blocks = countBy(manifest.blocks, (b) => b.kind);
   const leftOut = manifest.flows.filter((f) => leftOutOf(set, f.labels));
   const labels = [...new Set([...Object.keys(normalizeLabels(loaded?.labels)), ...manifest.flows.flatMap((f) => f.labels)])].sort();
@@ -63,7 +63,7 @@ export async function infoCase(args: string[]): Promise<void> {
     baseUrls: await resolveBaseUrls(proj),
     env: { mode, files: envFiles },
     labels,
-    regression: { sets: Object.keys(sets), leftOutOfDefault: leftOut.map((f) => f.exportName) },
+    regression: { leftOutLabels: leftOutBy, leftOutOfDefault: leftOut.map((f) => f.exportName) },
     counts: {
       flows: manifest.flows.length,
       blocks: manifest.blocks.length,
@@ -107,11 +107,11 @@ export async function infoCase(args: string[]): Promise<void> {
   line("pages", `${info.counts.pages}   checkpoints ${info.counts.checkpoints}   states ${info.counts.states}`);
   line("accounts", `${info.counts.accounts}   layouts ${info.counts.layouts}   reads ${info.counts.readBlocks}   selectors ${info.counts.selectors}`);
   if (manifest.skipped.length) line("skipped", `${manifest.skipped.length} file(s) that didn't load (waygraph check names them)`);
-  console.log("labels and regression");
+  console.log("labels and the full run");
   line("labels", labels.join(", ") || "none");
   for (const [label, text] of Object.entries(labelDescriptions(loaded?.labels))) line("", `${label}: ${text}`);
   for (const [label, waits] of Object.entries(labelDeps(loaded?.labels))) if (waits.length) line("", `${label} waits for ${waits.join(", ")}`);
-  line("regression", Object.keys(sets).length ? Object.entries(sets).map(([n, s]) => `${n}${s.include?.length ? ` include ${s.include.join("|")}` : ""}${s.exclude?.length ? ` exclude ${s.exclude.join("|")}` : ""}`).join("; ") : "every flow runs");
+  line("full run", leftOutBy.length ? `leaves out ${leftOutBy.join(", ")}` : "every flow runs");
   if (values.verbose) {
     console.log("flows");
     for (const f of info.flows ?? []) console.log(`  ${f.name}  ${f.file}  [${f.labels.join(", ")}]  ${f.steps} steps${f.leftOut ? `  (left out: ${f.leftOut})` : ""}`);

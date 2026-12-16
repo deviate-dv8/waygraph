@@ -12,7 +12,6 @@ import { planSequence, type Sequence } from "../../runner/plan-sequence.js";
 /** What `waygraph test` was asked to pick, as the plan needs it. */
 export interface PlanOptions {
   labels: string[];
-  regression?: string | undefined;
   include: string[];
   exclude: string[];
   all: boolean;
@@ -51,7 +50,7 @@ export async function planTest(proj: string, opts: PlanOptions): Promise<Plan> {
   const config = await loadWaygraphConfig(proj);
   const urls = await resolveBaseUrls(proj);
   const fullRun = opts.labels.length === 0 && !opts.all;
-  const set = fullRun ? chooseSet(config?.regression, opts.regression, { include: opts.include, exclude: opts.exclude }) : undefined;
+  const set = fullRun ? chooseSet(config?.labels, { include: opts.include, exclude: opts.exclude }) : undefined;
   const manifest = await buildManifest(proj, { labels: normalizeLabels(config?.labels), labelSpecs: config?.labels });
   const durations = lastDurations(proj);
   const picked = manifest.flows.filter((f) => opts.labels.length === 0 || f.labels.some((own) => opts.labels.some((l) => labelCovers(l, own))));

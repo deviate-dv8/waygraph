@@ -30,7 +30,7 @@ test("the manifest says how a page refuses, which steps are refused, and the acc
   expect(m.accountDetails.map((a) => a.name)).toEqual(["admin", "planner"]);
 });
 
-test("the manifest has the labels (declared or only carried), the regression sets and what each leaves out", async () => {
+test("the manifest has the labels (declared or only carried), what the full run leaves out", async () => {
   const m = await manifestOf("regression");
   expect(m.labelList.map((l) => [l.name, l.declared, l.count])).toEqual([
     ["smoke", true, 2],
@@ -38,7 +38,6 @@ test("the manifest has the labels (declared or only carried), the regression set
   ]);
   expect(m.regression?.sets["default"]).toEqual({ exclude: ["empty-db"] });
   expect(m.regression?.leftOut["default"]).toEqual({ dbFlow: "empty-db" });
-  expect(m.regression?.leftOut["smoke-only"]).toEqual({ dbFlow: "empty-db", plainFlow: "not in smoke" });
   expect(m.project.env?.mode).toBeTruthy();
 });
 

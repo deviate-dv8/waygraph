@@ -49,7 +49,11 @@ describe("label hierarchy", () => {
     assert.equal(leftOutOf({ exclude: ["checkout"] }, ["checkout/guest"]), "checkout/guest");
     assert.equal(leftOutOf({ include: ["checkout"] }, ["checkout/member"]), undefined);
     assert.equal(leftOutOf({ include: ["checkout/guest"] }, ["checkout"]), "not in checkout/guest");
-    assert.deepEqual(chooseSet({ exclude: ["a"] }), { exclude: ["a"] });
+    assert.deepEqual(chooseSet(["x", { name: "a", regression: false }]), { exclude: ["a"] });
+    assert.equal(chooseSet(["x"]), undefined);
+    // --include and --exclude say what this run plays, over the labels that leave flows out.
+    assert.deepEqual(chooseSet([{ name: "a", regression: false }], { include: ["x"] }), { include: ["x"], exclude: ["a"] });
+    assert.deepEqual(chooseSet([{ name: "a", regression: false }], { exclude: ["b"] }), { exclude: ["b"] });
   });
 
   it("a label waits for its own `after` and its ancestors'", () => {

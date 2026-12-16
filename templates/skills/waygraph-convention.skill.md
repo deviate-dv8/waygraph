@@ -90,7 +90,7 @@ Don't write a `.flow.ts` to look at something, reproduce a bug or check one thin
   `.steps(part)`. A flow about one outcome says `{ lands: X }`, never a cast; to follow every outcome use `.branch()`.
 - **A flow that starts signed in runs `as` an account.** Give it a `ttl` a little under the app's session length, and
   `stillIn: [Trait…]` when the app can end a session early.
-- **Labels are typed in the config** (`labels: ["smoke", { name: "auth", flows: [...] }]`); a `/` puts one under another (`checkout/guest`), and `{ name, after: "setup" }` makes its flows wait for another label's, never an ordering written into flows or a script; `regression` leaves labelled flows out of
+- **Labels are typed in the config** (`labels: ["smoke", { name: "auth", flows: [...] }]`); a `/` puts one under another (`checkout/guest`), and `{ name, after: "setup" }` makes its flows wait for another label's, never an ordering written into flows or a script; `{ name: "empty-db", regression: false }` leaves a label's flows out of
   the full run; `baseUrl` may be a list of environments, a flow pins one with `map({ baseUrl })`
   ([Regression](https://deviate-dv8.github.io/waygraph/guides/regression)).
 - **A negative case is `.refused(Page, LandsOn, [Trait…])`**, never `expectedFailure` and never a try/catch around `gotoPage`.
@@ -150,7 +150,7 @@ src/map/
 
 `(group)` folders and `_`-prefixed names are not URL segments. A bare folder is a real URL segment, and `waygraph map` fails when a
 folder doesn't match its page's address. Browser-driven tools for another origin go in `(external)/<tool>/`, never under the app's tree.
-`waygraph info` shows what waygraph detected (config, base URL, counts, labels, regression sets): run it first when something isn't picked up.
+`waygraph info` shows what waygraph detected (config, base URL, counts, labels, what the full run leaves out): run it first when something isn't picked up.
 
 ## Verify before you call it done
 

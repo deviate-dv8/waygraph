@@ -183,7 +183,7 @@ export interface Manifest {
   accounts: string[];
   /** Each account with how long its session lasts (`ttl`) and the Traits that say a kept session is still signed in (`stillIn`). */
   accountDetails: { name: string; ttlMs?: number; stillIn?: ManifestCheck[] }[];
-  /** The config's regression sets and which flows each leaves out; missing when the config has none. */
+  /** What the full run leaves out (the labels with `regression: false`) and which flows that takes, as one set named `default`; missing when no label leaves any out. */
   regression?: { sets: Record<string, { include?: string[]; exclude?: string[] }>; leftOut: Record<string, Record<string, string>> };
   /** Every label: declared in the config (with its description and the flows it picks) or only carried by flows. */
   labelList: { name: string; description?: string; flows?: string[]; after?: string[]; parent?: string; declared: boolean; count: number }[];

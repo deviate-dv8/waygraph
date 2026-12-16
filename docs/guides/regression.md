@@ -58,35 +58,23 @@ labels: [
 
 ## Leave flows out of the full run
 
-By default `waygraph test` plays every flow. Some can't be green on staging: they need an empty database, or rows seeded by hand. Label them and
-exclude the label:
+By default `waygraph test` plays every flow. Some can't be green on staging: they need an empty database, or rows seeded by hand. Say so on their label:
 
 ```ts
-labels: ["empty-db", "smoke", "auth"],
-regression: { exclude: ["empty-db"] },
+labels: ["smoke", "auth", { name: "empty-db", regression: false }],
 ```
 
-A set has `include` (only flows with one of these labels) and `exclude` (not these; it wins). Name several sets for several
-environments, `default` being the one a bare run uses:
-
-```ts
-regression: {
-  default: { exclude: ["empty-db"] },
-  nightly: { include: ["auth", "checkout"], exclude: ["flaky"] },
-},
-```
+A flow carrying `empty-db` (or a label beneath it) is left out of the full run: it shows as skipped, with why. `--label empty-db` plays it anyway.
 
 ```sh
-waygraph test                         # the default set
-waygraph test --regression nightly    # another set
-waygraph test --include smoke         # for this run only
-waygraph test --exclude flaky,slow
-waygraph test --label empty-db        # a label always plays its flows, even when excluded
+waygraph test                         # everything except what a label leaves out
+waygraph test --include smoke         # for this run only: just the flows with one of these labels
+waygraph test --exclude flaky,slow    # for this run only: not these (instead of the labels' own)
+waygraph test --label empty-db        # a label always plays its flows, even when it leaves them out
 waygraph test --all                   # everything
 ```
 
-A flow a set leaves out is listed as skipped with why. `waygraph list`, the manifest and Studio mark it. `waygraph check` warns when a
-set names a label no flow carries.
+`--include` keeps only flows with one of its labels, then `--exclude` drops flows with one of its. A flow a label leaves out is marked in `waygraph list`, the manifest and Studio.
 
 ## See the plan first
 

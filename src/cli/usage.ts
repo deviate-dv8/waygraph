@@ -164,9 +164,9 @@ ${optionHelp("run")}
                                            --flows --label auth[,smoke]: only the flows with a
                                            label (the config's labels; tagged @auth).
                                            (flows are the default tests; --specs runs spec files.)
-                                           --all: every flow, what the config's regression
-                                           leaves out too; --regression <set>, --include a,b,
-                                           --exclude c: pick the regression set for one run.
+                                           --all: every flow, what a label with
+                                           regression: false leaves out too; --include a,b,
+                                           --exclude c: pick the flows for one run.
                                            html reporter, so a failed waygraph test already
                                            has a trace - test report opens it.
 
@@ -223,7 +223,7 @@ Also:
   waygraph info  [project] [--verbose] [--json]
                                            What waygraph sees: version, the config and base URL it
                                            used, .env files, counts (flows, Blocks by kind, pages,
-                                           accounts), labels and the regression sets. --verbose
+                                           accounts), labels and what the full run leaves out. --verbose
                                            lists the flows, Blocks, config values and WAYGRAPH_*.
   waygraph list | nav | validate | check | typecheck | graph | init <name>
                  check/typecheck --no-practices  Skip bad-practice warnings

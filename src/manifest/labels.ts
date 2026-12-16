@@ -35,6 +35,8 @@ export interface LabelSpec<Label extends string = string> {
   description?: string;
   /** Labels whose flows play first: a flow with this label starts once every flow carrying one of these has finished (and passed). */
   after?: NoInfer<Label> | readonly NoInfer<Label>[];
+  /** `false`: the full run (`waygraph test`) leaves this label's flows out: they need what a shared environment can't promise (an empty database). `--label` and `--all` play them. */
+  regression?: false;
 }
 
 /** The config's `labels` as written: names, and where a name needs more, a `{ name, … }` object. */

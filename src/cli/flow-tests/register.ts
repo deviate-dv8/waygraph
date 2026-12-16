@@ -77,7 +77,7 @@ export async function registerFlowTests(exclusive: boolean): Promise<void> {
   // The full run (nothing picked, no --all) plays the regression set: flows it leaves out show as skipped, with how to run them.
   const fullRun = envString("WAYGRAPH_TEST_GREP") === undefined && !envFlag("WAYGRAPH_ALL_FLOWS");
   const list = (name: "WAYGRAPH_INCLUDE" | "WAYGRAPH_EXCLUDE") => (envString(name) ?? "").split(",").filter(Boolean);
-  const set = fullRun ? chooseSet(config?.regression, envString("WAYGRAPH_REGRESSION"), { include: list("WAYGRAPH_INCLUDE"), exclude: list("WAYGRAPH_EXCLUDE") }) : undefined;
+  const set = fullRun ? chooseSet(config?.labels, { include: list("WAYGRAPH_INCLUDE"), exclude: list("WAYGRAPH_EXCLUDE") }) : undefined;
   // A pool's runner plays only the flows its environment was given (`rel#name`, comma separated).
   const only = envString("WAYGRAPH_FLOW_ONLY")?.split(",").filter(Boolean);
   const gate = envString("WAYGRAPH_GATE_DIR");

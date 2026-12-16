@@ -4,7 +4,6 @@ import { runInherited } from "../util.js";
 import { join } from "node:path";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { regressionSets } from "../../manifest/regression.js";
 import { walkDir } from "../../manifest/scan.js";
 import { packageRoot } from "../util.js";
 import { envFlag, envString, setEnv } from "../../engine/env.js";
@@ -54,7 +53,6 @@ export async function testCase(args: string[]): Promise<void> {
         const json = rest.includes("--json");
         await printPlan(proj, {
           labels: list(take("--label")),
-          regression: take("--regression"),
           include: list(take("--include")),
           exclude: list(take("--exclude")),
           all: rest.includes("--all"),
@@ -87,20 +85,16 @@ export async function testCase(args: string[]): Promise<void> {
       }
       // A baseUrl list (or a flow pinned to an environment): each environment plays its own flows, all at once, as its own `waygraph test`.
       if (playFlows && !envFlag("WAYGRAPH_BASE_URL_FORCED") && (await playOverEnvironments(proj, args))) return;
-      // --regression <set>, --include a,b, --exclude c: which of the flows the full run plays (the config's `regression`).
-      for (const [flag, name] of [["--regression", "WAYGRAPH_REGRESSION"], ["--include", "WAYGRAPH_INCLUDE"], ["--exclude", "WAYGRAPH_EXCLUDE"]] as const) {
+      // --include a,b, --exclude c: which of the flows the full run plays, over the labels that leave flows out (`regression: false`).
+      if (rest.some((a) => a === "--regression" || a.startsWith("--regression="))) {
+        console.error("waygraph test: --regression is gone: a label in the config says `regression: false` to leave its flows out; pick with --label, --include or --exclude");
+        process.exit(1);
+      }
+      for (const [flag, name] of [["--include", "WAYGRAPH_INCLUDE"], ["--exclude", "WAYGRAPH_EXCLUDE"]] as const) {
         const value = takeOption(rest, [flag]);
         if (value !== undefined) setEnv(name, value);
       }
-      const chosen = envString("WAYGRAPH_REGRESSION");
-      if (chosen !== undefined) {
-        const sets = Object.keys(regressionSets((await loadWaygraphConfig(proj))?.regression));
-        if (!sets.includes(chosen)) {
-          console.error(`waygraph test: --regression ${chosen} isn't a set of the config's regression (${sets.join(", ") || "none: regression in config/waygraph.config.ts"})`);
-          process.exit(1);
-        }
-      }
-      // --all: the full run plays every flow, whatever the regression set leaves out.
+      // --all: the full run plays every flow, whatever the labels leave out.
       const allAt = rest.indexOf("--all");
       if (allAt >= 0) {
         rest.splice(allAt, 1);

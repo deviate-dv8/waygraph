@@ -5,7 +5,6 @@
 import { urlsOf } from "../engine/base-url.js";
 import type { OverlaySettings } from "../engine/flow/map-options.js";
 import type { LabelsConfig } from "../manifest/labels.js";
-import type { RegressionConfig } from "../manifest/regression.js";
 import { messageOf } from "../engine/errors.js";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, isAbsolute, join, resolve } from "node:path";
@@ -126,20 +125,13 @@ export interface WaygraphConfig<Label extends string = string, Url extends strin
   /** Write each run's events to `.waygraph/runs/<runId>.jsonl` (the history Waygraph Studio shows), or to this folder. Default true. */
   runLog?: boolean | string;
   /**
-   * Every label a flow may carry, typed into `map({ labels })` and `regression` (a typo is a type error). A name is a string; a
-   * label that needs more is an object, `{ name, flows, description }`: `flows` puts the label on flows from here, by a glob
+   * Every label a flow may carry, typed into `map({ labels })` (a typo is a type error). A name is a string; a
+   * label that needs more is an object, `{ name, flows, description, after, regression: false }`: `flows` puts the label on flows from here, by a glob
    * over their files (`"src/flows/auth/**"`) or a flow's export name. `waygraph test --label auth` runs a group of flows.
-   * @example labels: ["smoke", "empty-db", { name: "auth", flows: ["src/flows/auth/**", "logoutFlow"], description: "sign in and out" }]
+   * `regression: false` leaves a label's flows out of the full run (`waygraph test`): they need what a shared environment can't promise.
+   * @example labels: ["smoke", { name: "empty-db", regression: false }, { name: "auth", flows: ["src/flows/auth/**", "logoutFlow"], description: "sign in and out" }]
    */
   labels?: LabelsConfig<Label>;
-  /**
-   * Which flows the full run (`waygraph test`) plays. By default every flow, labelled or not. A set narrows it by label:
-   * `include` keeps only flows with one of its labels, then `exclude` drops flows with one of its (it wins). Edge cases that
-   * need a precondition a shared environment can't promise (an empty database, rows seeded by hand) are left out, listed as
-   * skipped, and run when picked (`--label empty-db`) or with `--all`. Name several sets and choose one with `--regression`.
-   * @example regression: { exclude: ["empty-db"] } · regression: { default: { exclude: ["empty-db"] }, nightly: { include: ["auth"] } }
-   */
-  regression?: RegressionConfig<Label>;
   /** Folder of test files, relative to the project. Default `"tests"`. */
   testDir?: string;
   /** App to start around `waygraph test`, `run`, `demo` and `auto` (same fields as Playwright's `webServer`). */

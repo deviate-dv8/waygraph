@@ -1,7 +1,7 @@
 import { defineConfig, Engine } from "../src/index.js";
 
-// The config's labels are the vocabulary: a flow's labels and regression.exclude can only name them.
-const config = defineConfig({ labels: ["smoke", "empty-db"], regression: { exclude: ["empty-db"] } });
+// The config's labels are the vocabulary: a flow's labels can only name them. A label leaves its flows out of the full run with `regression: false`.
+const config = defineConfig({ labels: ["smoke", { name: "empty-db", regression: false }] });
 const engine = new Engine(config);
 
 export const ok = engine.map({ labels: ["smoke", "empty-db"] });
@@ -9,14 +9,8 @@ export const ok = engine.map({ labels: ["smoke", "empty-db"] });
 // @ts-expect-error: "smok" isn't a label of the config
 export const typo = engine.map({ labels: ["smok"] });
 
-// @ts-expect-error: nor is it one regression can exclude
-export const badExclude = defineConfig({ labels: ["smoke"], regression: { exclude: ["smok"] } });
-
-// Several named sets, each with include and exclude, on the same labels.
-export const sets = defineConfig({ labels: ["smoke", "auth"], regression: { default: { exclude: ["auth"] }, nightly: { include: ["smoke"] } } });
-
-// @ts-expect-error: nor one a named set can include
-export const badInclude = defineConfig({ labels: ["smoke"], regression: { nightly: { include: ["smok"] } } });
+// @ts-expect-error: only `false` leaves flows out; there is no true to write
+export const notTrue = defineConfig({ labels: [{ name: "slow", regression: true }] });
 
 // Without labels in the config, any string works as before.
 export const free = new Engine().map({ labels: ["anything"] });
@@ -30,8 +24,7 @@ export const pickedTypo = picked.map({ labels: ["autth"] });
 // A label's path is its place: `checkout/guest` is a kind of `checkout`. The names are plain strings, so each completes and a typo fails.
 const tree = new Engine(
   defineConfig({
-    labels: ["setup", "checkout", "checkout/guest", { name: "reports", after: ["checkout", "setup"] }],
-    regression: { exclude: ["checkout/guest"] },
+    labels: ["setup", "checkout", { name: "checkout/guest", regression: false }, { name: "reports", after: ["checkout", "setup"] }],
   }),
 );
 export const treeOk = tree.map({ labels: ["checkout/guest", "reports"] });

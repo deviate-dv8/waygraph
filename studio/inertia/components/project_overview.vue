@@ -102,13 +102,13 @@ const labels = computed(() =>
 
     <div v-if="props.overview.regression.length">
       <h3 class="mb-1 flex items-center gap-1.5 font-semibold">
-        <UIcon name="i-lucide-circle-slash" class="size-4 text-(--ink-soft)" /> Regression
+        <UIcon name="i-lucide-circle-slash" class="size-4 text-(--ink-soft)" /> The full run
       </h3>
       <p class="mb-2 text-xs text-(--ink-soft)">
         What the full run (<span class="font-mono">waygraph test</span>) plays: every flow except
-        what a set leaves out. <span class="font-mono">--regression &lt;set&gt;</span> picks
-        another; <span class="font-mono">--label</span> and
-        <span class="font-mono">--all</span> play them anyway.
+        what a label with <span class="font-mono">regression: false</span> leaves out.
+        <span class="font-mono">--label</span> and <span class="font-mono">--all</span> play them
+        anyway.
       </p>
       <ul class="island divide-y divide-(--island-line)">
         <li
@@ -117,7 +117,6 @@ const labels = computed(() =>
           class="space-y-1 px-3 py-2 text-sm"
         >
           <div class="flex flex-wrap items-center gap-2">
-            <span class="font-mono font-semibold">{{ r.name }}</span>
             <UBadge
               v-if="r.include.length"
               :label="`include ${r.include.join(', ')}`"

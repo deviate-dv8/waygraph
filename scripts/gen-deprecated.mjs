@@ -66,6 +66,14 @@ ${found.length ? `| Name | Kind | Use instead |\n| --- | --- | --- |\n${rows}` :
 | \`traverse --headed\`, \`inject veciro\` / \`demosauce\` | \`traverse --non-headless\`, \`--inject <path>\` / \`--inject saucedemo\` |
 | \`resolveSlideDwellMs\`, \`SLIDE_DURATION_MS_DEFAULT\`, \`SLIDE_DURATION_FAST_MS_DEFAULT\` | \`resolveFixtureDwellMs\`, \`FIXTURE_DURATION_MS_DEFAULT\`, \`FIXTURE_DURATION_FAST_MS_DEFAULT\` |
 
+## Removed in 0.18.6: the regression key
+
+| Removed | Use instead |
+| --- | --- |
+| \`regression: { exclude: ["empty-db"] }\` in the config | \`labels: [{ name: "empty-db", regression: false }]\`: the label says it leaves its flows out of the full run |
+| \`regression: { include: [...] }\`, named sets and \`waygraph test --regression <set>\` | \`waygraph test --include a,b\` and \`--exclude c\` for one run, or \`--label a\` |
+| \`WAYGRAPH_REGRESSION\` | \`--include\` / \`--exclude\` (\`WAYGRAPH_INCLUDE\`, \`WAYGRAPH_EXCLUDE\`) |
+
 ## Removed in 0.16.9: other spellings of the same value
 
 A narration option takes its documented values only; anything else stops the step with the values it takes.

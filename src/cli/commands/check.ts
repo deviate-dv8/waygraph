@@ -12,7 +12,6 @@ import { walkDir } from "../../manifest/scan.js";
 import { collectPracticeWarnings, practiceKindLabel } from "../../analysis/practices-check.js";
 import type { PracticeWarning } from "../../analysis/practices-check.js";
 import { emptyLabels, labelProblems, normalizeLabels } from "../../manifest/labels.js";
-import { unknownInSets } from "../../manifest/regression.js";
 import { loadWaygraphConfig, resolveBaseUrls } from "../../runtime/waygraph-config.js";
 
 function printOrphanReport(projectDir: string, orphans: Awaited<ReturnType<typeof findOrphanBlocks>>): void {
@@ -191,9 +190,6 @@ export async function checkCase(args: string[]): Promise<void> {
       }
       const config = await loadWaygraphConfig(proj);
       for (const problem of labelProblems(config?.labels)) console.warn(`waygraph check: labels: ${problem}`);
-      for (const { set, label } of unknownInSets(config?.regression, labels, manifest.flows)) {
-        console.warn(`waygraph check: regression (${set}) names ${label}, which no label of the config or flow carries - a typo, or the flows moved`);
-      }
       const pool = await resolveBaseUrls(proj);
       for (const f of manifest.flows) {
         if (f.baseUrl && pool.length && !pool.includes(f.baseUrl)) {

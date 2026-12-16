@@ -3,7 +3,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { join } from "node:path";
 
-/** `regression: { exclude }`: the full run leaves a label's flows out (skipped, with how to run them); picking the label, or --all, plays them. */
+/** `{ name, regression: false }`: the full run leaves a label's flows out (skipped, with how to run them); picking the label, or --all, plays them. */
 
 const exec = promisify(execFile);
 const CLI = join(import.meta.dirname, "..", "..", "bin", "waygraph");
@@ -34,15 +34,15 @@ test("picking the label, or --all, plays them", async () => {
   expect(await statuses(["--label", "smoke"])).toEqual({ okFlow: "passed", dbFlow: "passed" });
 });
 
-test("a named set can include, and --include / --exclude change one run", async () => {
-  expect(await statuses(["--regression", "smoke-only"])).toEqual({ okFlow: "passed", dbFlow: "skipped", plainFlow: "skipped" });
+test("--include and --exclude change one run, over the labels that leave flows out", async () => {
+  expect(await statuses(["--include", "smoke"])).toEqual({ okFlow: "passed", dbFlow: "skipped", plainFlow: "skipped" });
   expect(await statuses(["--include", "empty-db", "--exclude", "smoke"])).toEqual({ okFlow: "skipped", dbFlow: "skipped", plainFlow: "skipped" });
   expect(await statuses(["--exclude", "smoke"])).toEqual({ okFlow: "skipped", dbFlow: "skipped", plainFlow: "passed" });
 });
 
-test("an unknown set is refused, naming the ones there are", async () => {
-  const run = exec(process.execPath, [CLI, "test", "--regression", "nope"], { cwd: project, env });
-  await expect(run).rejects.toMatchObject({ stderr: expect.stringContaining("smoke-only") });
+test("--regression is gone, and says what replaces it", async () => {
+  const run = exec(process.execPath, [CLI, "test", "--regression", "nightly"], { cwd: project, env });
+  await expect(run).rejects.toMatchObject({ stderr: expect.stringContaining("regression: false") });
 });
 
 test("waygraph test plays the flows without --flows, and --specs asks for spec files", async () => {

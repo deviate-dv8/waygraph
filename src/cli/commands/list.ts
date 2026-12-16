@@ -66,7 +66,7 @@ async function listCommand(projectDir: string, label: string | undefined): Promi
     return;
   }
   const config = await loadWaygraphConfig(projectDir);
-  const set = chooseSet(config?.regression);
+  const set = chooseSet(config?.labels);
   const rows = await flowRows(projectDir);
   const known = [...new Set(rows.flatMap((r) => r.its))].sort();
   if (label && !known.includes(label)) {
