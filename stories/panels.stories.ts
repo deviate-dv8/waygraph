@@ -8,6 +8,7 @@ import { installCallModal, type CallView } from "../src/demo/overlay/inpage/call
 import { showFinish } from "../src/demo/overlay/inpage/finish.js";
 import { checkpoint } from "../src/engine/checkpoint/checkpoint.js";
 import { MemPage } from "../src/engine/mem/mem.js";
+import { showCaption } from "../src/demo/overlay/inpage/caption.js";
 import { overlayStory } from "./page.js";
 
 export default { title: "Step panel" } satisfies Meta;
@@ -141,6 +142,19 @@ export const OutcomeWithCalls: Story = overlayStory(async (page) => {
   await page.evaluate(installCallModal);
   await page.evaluate(showOutcome, { expects: [], changes: [], moreChanges: 0, calls: [seedCall, missingCall], callsLeftOut: 2 });
   await new Promise((r) => setTimeout(r, 400));
+});
+
+/** The bottom stack at its busiest: a long caption, an outcome with many calls, and the step panel. The caption keeps its words. */
+export const CrowdedBottom: Story = overlayStory(async (page) => {
+  const many: CallView[] = Array.from({ length: 14 }, (_, i) => {
+    const method = i % 3 ? "GET" : "POST";
+    return { ...(i % 5 === 3 ? missingCall : seedCall), method, name: `${method} /api/v2/machines/${i}/lines` };
+  });
+  await page.evaluate(installCallModal);
+  await renderBeforeStep(page, { ...where, keys: [], description: "Saves the machine.", expects: ["The toast says the machine was saved."], justEnteredEpisode: false });
+  await page.evaluate(showCaption, "The planner saves the new machine and the registry lists it with its production line, its capacity and who added it");
+  await page.evaluate(showOutcome, { expects: [{ text: "The toast says the machine was saved.", ok: true }], changes: [{ key: "equipment.count", from: "12", to: "13" }], moreChanges: 0, calls: many, callsLeftOut: 2 });
+  await new Promise((r) => setTimeout(r, 500));
 });
 
 /** One call opened: what was sent and what came back. */

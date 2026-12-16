@@ -5,3 +5,5 @@
   transition-duration: .3s; transition-timing-function: var(--ease-mac);
 }
 #wg-caption-bar.wg-in { opacity: 1; transform: translateY(0); }
+/* The narration is never the one squeezed: a crowded slot takes room from the outcome card and the step panel, not from its words. */
+#wg-chrome #wg-caption-bar { flex-shrink: 0; }

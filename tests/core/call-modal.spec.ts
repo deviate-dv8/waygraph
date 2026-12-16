@@ -29,6 +29,7 @@ test("a step's calls are on its card, and a row opens the request and the respon
   await installOverlay(page, "Seed", null, "");
   await outcomePiece(page).set(page, { expects: [], changes: [], moreChanges: 0, calls: [call, { ...call, name: "GET /posts/:id", method: "GET", words: "404 Not Found", status: 404, failed: true, why: "Nothing lives at this address (or the id in it doesn't exist)." }], callsLeftOut: 2 });
   const root = page.locator("#wg-root");
+  // Two calls start open; the header folds them, and the choice holds for the next step.
   await expect(root.locator(".wg-call-row")).toHaveCount(2);
   await expect(root.locator("#wg-outcome")).toContainText("201 Created");
   await expect(root.locator("#wg-outcome")).toContainText("2 to other sites left out");
@@ -68,19 +69,29 @@ test("many calls: the card stays on the screen, its list scrolls, and a filter a
   const root = page.locator("#wg-root");
   const card = root.locator("#wg-outcome");
   await expect(card).toBeVisible();
-  const box = await card.boundingBox();
-  expect(box && box.y >= 0 && box.y + box.height <= 520).toBe(true);
+  // Thirty calls start folded, like the todos: the header says how many and how many failed, and the list is out of the way.
+  await expect(card).toContainText("API calls");
+  await expect(card).toContainText("5 failed");
+  await expect(root.locator(".wg-calls-list")).toBeHidden();
+  const folded = await card.boundingBox();
+  expect(folded && folded.y >= 0 && folded.y + folded.height <= 520).toBe(true);
   // It is capped (a third of the screen) and it is the one that gives way: the caption above it stays on the screen, whole.
-  expect(box?.height ?? 0).toBeLessThanOrEqual(0.34 * 520 + 1);
+  expect(folded?.height ?? 0).toBeLessThanOrEqual(0.34 * 520 + 1);
   const caption = await root.locator("#wg-caption-bar").boundingBox();
   expect(caption && caption.y >= 0 && caption.height > 8).toBe(true);
+  // Opened, the list keeps a few rows and scrolls, and the card stays on the screen.
+  await root.locator(".wg-calls-head").click();
+  await expect(root.locator(".wg-calls-list")).toBeVisible();
+  const box = await card.boundingBox();
+  expect(box && box.y >= 0 && box.y + box.height <= 520).toBe(true);
+  expect(box?.height ?? 0).toBeLessThanOrEqual(0.6 * 520 + 1);
   const list = root.locator(".wg-calls-list");
   expect(await list.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
   const filter = root.locator('input[aria-label="Filter calls"]');
   await filter.fill("orders/2");
   await expect(root.locator(".wg-call-row:visible")).toHaveCount(6); // POST /orders/2, 20, 22, 24, 26, 28
   await filter.fill("");
-  await root.getByRole("button", { name: "failed" }).click();
+  await root.getByRole("button", { name: "failed", exact: true }).click();
   await expect(root.locator(".wg-call-row:visible")).toHaveCount(5); // i = 0, 7, 14, 21, 28
   await expect(card).toContainText("5 of 30");
   await page.screenshot({ path: "/tmp/calls-filter.png" });

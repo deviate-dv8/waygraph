@@ -73,13 +73,37 @@ export function showOutcome(card: OutcomeCard) {
           })()
         : null;
     apply();
-    return section(
-      "network",
-      "API calls",
+    // Like the todos: a header that folds the list. A few calls start open, many start folded (the choice sticks for the next steps).
+    const failedCount = all.filter((c) => c.failed).length;
+    const preferred = (window as unknown as { __wgCallsOpen?: boolean }).__wgCallsOpen;
+    const open = preferred ?? all.length <= 3;
+    const body = __wgEl(
+      "div",
+      { class: "wg-calls-body flex min-h-0 flex-1 flex-col" },
       filter,
       __wgEl("ul", { class: "wg-calls-list flex flex-col gap-0.5" }, rows.map((r) => r.row)),
       card.callsLeftOut ? __wgEl("div", { class: "text-2xs text-label-2 mt-0.5" }, card.callsLeftOut + " to other sites left out") : null,
     );
+    const chevron = __wgEl("span", { class: "flex-none" }, __wgIcon(open ? "chevronUp" : "chevronDown"));
+    const head = __wgEl(
+      "button",
+      { class: "wg-calls-head button-plain flex w-full items-center gap-1.5 text-xs font-semibold text-label-2", attrs: { type: "button", title: "Click to expand / collapse" } },
+      __wgIcon("network"),
+      "API calls",
+      __wgEl("span", { class: "capsule h-[16px] px-1.5 bg-fill text-2xs tabular-nums" }, String(all.length)),
+      failedCount ? __wgEl("span", { class: "capsule h-[16px] px-1.5 text-2xs font-semibold text-red" }, failedCount + " failed") : null,
+      __wgEl("span", { class: "flex-1" }),
+      chevron,
+    );
+    const el = __wgEl("section", { class: "wg-outcome-section", data: { open: open ? "1" : "0" } }, head, body);
+    head.addEventListener("click", () => {
+      const next = el.dataset.open !== "1";
+      el.dataset.open = next ? "1" : "0";
+      el.closest<HTMLElement>("#wg-outcome")?.setAttribute("data-calls-open", next ? "1" : "0");
+      (window as unknown as { __wgCallsOpen?: boolean }).__wgCallsOpen = next;
+      __wgSet(chevron, __wgIcon(next ? "chevronUp" : "chevronDown"));
+    });
+    return el;
   };
   const expects = card.expects.length
     ? section(
@@ -137,12 +161,13 @@ export function showOutcome(card: OutcomeCard) {
   // The card already up (a step before on this screen) gets the new rows in place: it stays, it doesn't slide in again.
   if (had) {
     __wgSet(had, expects, changes, handled, calls);
+    had.setAttribute("data-calls-open", calls?.dataset.open === "1" ? "1" : "0");
     had.classList.add("wg-in");
     return;
   }
   const el = __wgEl(
     "div",
-    { id: "wg-outcome", class: "material rounded-panel px-3 py-2 flex flex-col gap-2 max-w-[min(440px,92vw)]", attrs: { "data-wg-ui": "1" } },
+    { id: "wg-outcome", class: "material rounded-panel px-3 py-2 flex flex-col gap-2 max-w-[min(440px,92vw)]", attrs: { "data-wg-ui": "1", "data-calls-open": calls?.dataset.open === "1" ? "1" : "0" } },
     expects,
     changes,
     handled,

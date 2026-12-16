@@ -8,14 +8,23 @@
 /* Many expectations, changes and calls: the card keeps to its slot, and each section's list scrolls by itself (the calls keep a few rows
    to filter and read), instead of the whole card running off the screen or its calls scrolling out of sight. */
 #wg-outcome { overflow: hidden; }
-#wg-outcome .wg-outcome-section { display: flex; flex-direction: column; overflow: hidden; min-height: 3.25rem; flex: 0 1 auto; }
+#wg-outcome .wg-outcome-section { display: flex; flex-direction: column; overflow: hidden; min-height: 2rem; flex: 0 1 auto; }
 #wg-outcome .wg-outcome-section > :is(ul, dl) { overflow-y: auto; overscroll-behavior: contain; flex: 1 1 auto; min-height: 0; }
-#wg-outcome .wg-outcome-section:has(.wg-calls-list) { flex-shrink: 0.2; }
-#wg-outcome .wg-outcome-section:has(.wg-calls-list) { min-height: 7.5rem; }
+/* The calls fold like the todos: the header stays, the list goes. Open, it keeps a few rows (to filter and read) and is the one that gives way. */
+#wg-outcome .wg-outcome-section:has(.wg-calls-list) { flex-shrink: 0.2; min-height: 1.5rem; }
+#wg-outcome .wg-outcome-section[data-open="1"]:has(.wg-calls-list) { min-height: 5.5rem; }
+#wg-outcome .wg-outcome-section[data-open="0"] > .wg-calls-body { display: none; }
+#wg-outcome .wg-calls-body > ul { overflow-y: auto; overscroll-behavior: contain; flex: 1 1 auto; min-height: 0; }
+#wg-outcome .wg-calls-head { cursor: pointer; }
 /* In the bottom-centre slot it is the one that gives way: capped, and shrinking long before the caption above it or the step panel
    below it (their shrink is 1; its is 20), so a long card never pushes either up or squeezes it. The id twice beats the slot's own max-height. */
-#wg-chrome #wg-outcome { max-height: min(34vh, 360px); flex: 0 20 auto; }
+#wg-chrome #wg-outcome { max-height: min(34vh, 360px); flex: 0 8 auto; }
 /* A row pops a little as it's ticked. */
 #wg-outcome .wg-outcome-mark { transition: transform .2s var(--ease-mac); }
 #wg-outcome .wg-outcome-row:not([data-state="pending"]) .wg-outcome-mark { animation: wg-outcome-tick .25s var(--ease-mac); }
 @keyframes wg-outcome-tick { 50% { transform: scale(1.25); } }
+/* Calls opened: the card keeps its rows (a few, scrolling) and the stack grows upward over the page instead of squeezing the step panel
+   or the caption: nothing in it is ever clipped, and the panel's buttons stay reachable. */
+#wg-chrome #wg-outcome[data-calls-open="1"] { flex-shrink: 0; max-height: min(60vh, 520px); }
+#wg-outcome[data-calls-open="1"] .wg-calls-body > ul { max-height: 9rem; }
+.wg-slot:has(#wg-outcome[data-calls-open="1"]) :is(#wg-panel, #wg-auto-panel) { flex-shrink: 0; }
