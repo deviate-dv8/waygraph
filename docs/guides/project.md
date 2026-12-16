@@ -73,6 +73,19 @@ name is awkward (`requests/[id]` is `RequestsId`), `--dry` prints what it would 
 
 ## The rules
 
+If you have used Next.js, Nuxt or SvelteKit, you already know the idea: the folders are the structure, and a file's place and name give it its job. Waygraph does the same for tests.
+
+| In a front-end framework | In waygraph |
+|---|---|
+| a folder under `app/` or `pages/` is a route | a folder under `src/map/` is a page's address (`/platform/equipment` is `platform/equipment/`) |
+| `(group)` folders organise without changing the URL (Next's route groups) | `(main)`, `(app_base)`, `(api)`, `(external)` organise without changing an address |
+| a special file name has a fixed role (`page.tsx`, `layout.tsx`, `+page.svelte`) | `_page.block.ts`, `_sel.ts`, `_methods/`, `_read` have fixed roles in a page's folder |
+| a layout wraps every page under its folder | a page marked `covers: "children"` wraps the pages beneath it: its links, reads and interrupts apply to all of them |
+| nothing registers a route by hand; the framework finds files | nothing registers a flow, page, stub or account; the tools find them by name and folder |
+| `~/` or `@/` aliases for imports | `#config/`, `#map/`, `#states/` |
+
+The result is the same as there: fewer decisions, no registry file to keep in sync, and a new teammate (or an agent) who knows where to look in a project they have never seen. The rules below are the opinions, each with why and what holds you to it.
+
 | Opinion | Why | What holds you to it |
 |---|---|---|
 | **Folders under `src/map/` are the app's addresses.** `/platform/equipment` lives in `map/(main)/(app_base)/platform/equipment/`; `(group)` folders only organise. | The tree is the site map: nothing to keep in sync, and anyone who knows the app's URLs finds the page. | `waygraph map` fails on a folder that doesn't match its page's address |
