@@ -134,12 +134,22 @@ import { TopBar } from "#map/(main)/(app_base)/_page.block";
 A page's folder shows every way a user can go through that page; the manifest and Waygraph Studio read the use case from
 the path (the page, then the outcome).
 
+Groups of flows are labels in the config. A label is a name, or an object that also picks flows by folder or by export:
+
 ```ts
 // config/waygraph.config.ts
-labels: ["smoke", { name: "auth", flows: ["src/flows/auth/**"] }, { name: "checkout", flows: ["src/flows/checkout/**", "checkoutFlow"] }]
+labels: [
+  "smoke",                                                    // a flow says map({ labels: ["smoke"] })
+  { name: "auth", flows: ["src/flows/auth/**"] },             // every flow under that folder
+  {
+    name: "checkout",
+    flows: ["src/flows/checkout/**", "checkoutFlow"],         // a glob, or one flow by its export name
+    description: "placing an order",
+  },
+],
 ```
 
-`waygraph test --label auth` runs a feature; a flow's labels are its tags in Playwright's reports and in Waygraph Studio.
+`waygraph test --label auth` runs a feature; a flow's labels are its tags in Playwright's reports and in Waygraph Studio. A flow can also name its own: `map({ labels: ["smoke"] })`. More (labels under labels, waiting for another label, leaving a label out of the full run) is in [Regression and parallel runs](./regression).
 
 ## What to do where
 
