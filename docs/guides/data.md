@@ -53,6 +53,8 @@ earlier step writes isn't in `requires`.
 
 ## Stubs
 
+**Why they exist.** A flow that needs data (a login, an item, a name to type) has to be given it. Without stubs, every run means providing it by hand: `--data '{"saucedemo.credentials":{…}}'` on the command line, or the same JSON typed into Studio's form, for every flow, every time. That is slow for one flow and impossible for a regression run of fifty. A stub puts a sensible fake value on the key itself, once, so the flow simply runs: `waygraph test` plays the whole suite with no data to pass, and `--data` is only for the run that needs something different.
+
 A stub is a fake value that lives on the key:
 
 ```ts
@@ -61,17 +63,17 @@ export const SaucedemoKeys = keys("saucedemo")<{ credentials: { username: string
 });
 ```
 
-A flow opts in with `map({ memStub: true })`, every flow from an Engine with `new Engine({ memStub: true })` (the scaffold does this),
+A stub only fills what nothing else supplied, so `--data` and an account's `mem` still win. A flow opts in with `map({ memStub: true })`, every flow from an Engine with `new Engine({ memStub: true })` (the scaffold does this),
 or one command with `--mem-stub`. Waygraph loads every `*.mem-keys.ts` itself, so no flow imports one.
 
-**Different every run: `unique`.** A flow that creates something has to pass the second time too. A stub gets `{ unique }`, different
+**Different every run: `unique`.** A constant fake value is right for a login but wrong for a flow that creates something: a signup with the same email, or an order with the same name, is refused the second time, so a regression run would pass once and fail forever after. A stub gets `{ unique }`, different
 every run and every parallel worker, and the same for every stub within one run:
 
 ```ts
 keys("signup")<{ email: string }>({ email: ({ unique }) => `qa+${unique}@example.com` });
 ```
 
-`waygraph check` warns when a Method that creates something gets the same value every run.
+`waygraph check` warns when a Method that creates something (named `create-`, `signup-`, `register-`, or an API Block that POSTs) requires only keys whose stubs return the same value every time.
 
 ## Rerun with the same data
 
